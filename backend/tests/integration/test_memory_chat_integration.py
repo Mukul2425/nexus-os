@@ -50,7 +50,7 @@ def test_chat_uses_retrieved_memory(db):
     messages = call_args.kwargs["messages"]
 
     assert any(
-        message.role == "system"
+        message.role == "context"
         and "User prefers Python." in message.content
         for message in messages
     )
@@ -256,7 +256,7 @@ def test_memory_context_preserves_tool_calling(
     messages = first_call.kwargs["messages"]
 
     assert any(
-        message.role == "system"
+        message.role == "context"
         and "User prefers concise explanations."
         in message.content
         for message in messages

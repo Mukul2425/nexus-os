@@ -39,6 +39,6 @@ def build_memory_message(
         return None
 
     return ChatMessage(
-        role="system",
+        role="context",
         content=context,
     )

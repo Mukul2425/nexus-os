@@ -51,7 +51,7 @@ def test_build_memory_message():
     )
 
     assert message is not None
-    assert message.role == "system"
+    assert message.role == "context"
     assert "User prefers Python." in message.content
 
 
