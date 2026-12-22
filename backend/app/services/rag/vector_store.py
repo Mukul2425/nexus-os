@@ -20,6 +20,19 @@ def _document_id(document_name: str) -> str:
     ).hexdigest()[:16]
 
 
+def indexed_chunks(document_name: str) -> dict[str, str]:
+    stored = collection.get(
+        where={"document_id": _document_id(document_name)},
+        include=["documents"],
+    )
+    return dict(zip(stored["ids"], stored["documents"], strict=True))
+
+
+def chunk_ids(document_name: str, count: int) -> list[str]:
+    document_id = _document_id(document_name)
+    return [f"{document_id}-{index}" for index in range(count)]
+
+
 def add_chunks(
     chunks: list[str],
     embeddings: list[list[float]],
@@ -27,10 +40,7 @@ def add_chunks(
 ):
     document_id = _document_id(document_name)
 
-    ids = [
-        f"{document_id}-{index}"
-        for index in range(len(chunks))
-    ]
+    ids = chunk_ids(document_name, len(chunks))
 
     collection.add(
         ids=ids,

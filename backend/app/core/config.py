@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     )
 
     GEMINI_API_KEY: str
+    MAX_DOCUMENT_BYTES: int = Field(default=1_048_576, gt=0)
+    MAX_DOCUMENT_CHUNKS: int = Field(default=128, gt=0)
     CHROMA_PATH: str = "./chroma_data"
     EVALUATION_CHROMA_PATH: str = "./evaluation/chroma_data"
     EMBEDDING_CACHE_PATH: str = "./evaluation/embedding_cache.json"
