@@ -260,8 +260,9 @@ class AgentService:
                     try:
                         self._check_timeout(started_at)
 
-                        results_for_provider = tool_results or None
-                        tool_results = []
+                        # Each model request is stateless. Retain prior results
+                        # even when retrieval occurs between tool calls.
+                        results_for_provider = list(tool_results) or None
                         response = (
                             self.llm_provider.generate_with_tools(
                                 messages,
@@ -606,8 +607,6 @@ class AgentService:
                         )
                     )
 
-                    tool_results = []
-
                     logger.info(
                         "agent_observation_received "
                         "execution_id=%s "
@@ -687,8 +686,6 @@ class AgentService:
                             observation
                         )
                     )
-
-                    tool_results = []
 
                     logger.info(
                         "agent_observation_received "
@@ -1131,62 +1128,6 @@ class AgentService:
                 [],
             )
 
-    
-
-
-
-    # def _execute_rag(
-    #     self,
-    #     action: AgentAction,
-    # ) -> tuple[bool, Any, list[dict[str, Any]]]:
-
-    #     query = (action.query or "").strip()
-
-    #     if not query:
-    #         return (
-    #             False,
-    #             None,
-    #             [],
-    #         )
-
-    #     try:
-
-    #         prompt, sources = prepare_rag_question(
-    #             question=query,
-    #             top_k=5,
-    #         )
-
-    #         sources = sources or []
-
-    #         observation = {
-    #             "prompt": prompt,
-    #             "sources": sources,
-    #         }
-
-    #         logger.info(
-    #             "agent_rag_retrieval_complete "
-    #             "source_count=%d",
-    #             len(sources),
-    #         )
-
-    #         return True, observation, sources
-
-    #     except Exception:
-
-    #         logger.exception(
-    #             "agent_rag_retrieval_failed"
-    #         )
-
-    #         return (
-    #             False,
-    #             None,
-    #             [],
-    #         )
-
-    # =========================================================
-    # OBSERVATIONS
-    # =========================================================
-
     @staticmethod
     def _observation_message(
         observation: dict,
@@ -1229,7 +1170,7 @@ class AgentService:
                 content = "\n".join(lines)
 
             return ChatMessage(
-                role="system",
+                role="context",
                 content=content,
             )
 
@@ -1249,12 +1190,12 @@ class AgentService:
                 )
 
             return ChatMessage(
-                role="system",
+                role="context",
                 content=content,
             )
 
         return ChatMessage(
-            role="system",
+            role="context",
             content=str(observation),
         )
 
