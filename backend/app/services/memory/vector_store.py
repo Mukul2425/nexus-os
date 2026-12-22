@@ -2,11 +2,13 @@ import hashlib
 
 import chromadb
 
+from app.core.config import settings
+
 from app.services.rag.embeddings import embed_text
 
 
 client = chromadb.PersistentClient(
-    path="./chroma_data"
+    path=settings.CHROMA_PATH
 )
 
 collection = client.get_or_create_collection(
