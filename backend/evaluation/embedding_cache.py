@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 
 
-CACHE_PATH = (
-    Path(__file__).parent / "embedding_cache.json"
-)
+from app.core.config import settings
+
+CACHE_PATH = Path(settings.EMBEDDING_CACHE_PATH)
 
 
 def _key(text: str) -> str:

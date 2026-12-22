@@ -1,4 +1,28 @@
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
 import pytest
+
+# The application constructs its stores at import time. Override even a
+# developer's exported configuration before importing any application modules.
+_workspace = TemporaryDirectory(prefix="nexus-tests-")
+_root = Path(_workspace.name)
+os.environ.update(
+    ENVIRONMENT="test",
+    LLM_PROVIDER="gemini",
+    GEMINI_API_KEY="offline-tests",
+    DATABASE_URL="sqlite://",
+    CHROMA_PATH=str(_root / "chroma"),
+    EVALUATION_CHROMA_PATH=str(_root / "evaluation"),
+    EMBEDDING_CACHE_PATH=str(_root / "cache.json"),
+    ANONYMIZED_TELEMETRY="false",
+)
+
+from google.genai.models import Models
+from app.services.rag.vector_store import collection as documents
+from app.services.memory.vector_store import collection as memories
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -8,6 +32,23 @@ from fastapi.testclient import TestClient
 from app.database.base import Base
 from app.dependencies import get_db
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def offline_services(monkeypatch):
+    def embed(*args, **kwargs):
+        return SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])
+
+    def block_network(*args, **kwargs):
+        pytest.fail("Unexpected network call in offline suite")
+
+    monkeypatch.setattr(Models, "embed_content", embed)
+    monkeypatch.setattr("socket.socket.connect", block_network)
+    yield
+    for collection in (documents, memories):
+        ids = collection.get(include=[])["ids"]
+        if ids:
+            collection.delete(ids=ids)
 
 
 TEST_DATABASE_URL = "sqlite://"

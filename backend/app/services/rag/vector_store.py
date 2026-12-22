@@ -2,9 +2,11 @@ import hashlib
 
 import chromadb
 
+from app.core.config import settings
+
 
 client = chromadb.PersistentClient(
-    path="./chroma_data"
+    path=settings.CHROMA_PATH
 )
 
 collection = client.get_or_create_collection(

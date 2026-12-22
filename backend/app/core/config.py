@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import ClassVar
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,15 +17,16 @@ class Settings(BaseSettings):
         default="development"
     )
 
-    VERSION: str = Field(
-        default="1.0.0"
-    )
+    VERSION: ClassVar[str] = "1.0.1"
 
     LLM_PROVIDER: str = Field(
         default="gemini"
     )
 
     GEMINI_API_KEY: str
+    CHROMA_PATH: str = "./chroma_data"
+    EVALUATION_CHROMA_PATH: str = "./evaluation/chroma_data"
+    EMBEDDING_CACHE_PATH: str = "./evaluation/embedding_cache.json"
 
     DATABASE_URL: str = Field(
         default="sqlite:///./nexus.db"
