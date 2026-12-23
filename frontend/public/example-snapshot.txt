@@ -1,0 +1,218 @@
+Nexus OS · curated implementation excerpts at commit 0927e647d190e6b84f9b8d2a5549c73fa2692bde
+Scope limited to the files below. No runtime results are included.
+
+# backend/app/api/auth.py
+"""Local accounts and revocable opaque sessions for the private pilot."""
+import hashlib
+import secrets
+import time
+from threading import Lock
+from typing import Annotated
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import NexusException
+from app.dependencies import get_db
+from app.models import LoginSession, User
+
+router = APIRouter(prefix="/auth", tags=["Identity"])
+Database = Annotated[Session, Depends(get_db)]
+bearer = HTTPBearer(auto_error=False)
+hasher = PasswordHasher()
+_dummy_hash = hasher.hash(secrets.token_urlsafe())
+SESSION_SECONDS = 12 * 60 * 60
+_attempts: dict[str, tuple[float, int]] = {}
+_lock = Lock()
+
+
+class Credentials(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,64}$")
+    password: SecretStr = Field(min_length=15, max_length=256)
+
+
+class Profile(BaseModel):
+    id: str
+    username: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = SESSION_SECONDS
+
+
+def limit_attempts(request: Request):
+    host = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    with _lock:
+        for key, (until, _) in list(_attempts.items()):
+            if until <= now:
+                del _attempts[key]
+        until, count = _attempts.get(host, (now + 60, 0))
+        if count >= 15:
+            raise NexusException("RATE_LIMIT", "Too many attempts. Retry in a minute.", 429)
+        _attempts[host] = until, count + 1
+
+
+def token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def require_session(
+    db: Database,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+) -> LoginSession:
+    session = db.get(LoginSession, token_digest(credentials.credentials)) if credentials else None
+    if not session or session.expires_at <= time.time():
+        raise NexusException("UNAUTHORIZED", "Sign in to continue.", 401)
+    return session
+
+
+Identity = Annotated[LoginSession, Depends(require_session)]
+
+
+@router.post("/register", status_code=201, response_model=Profile,
+             dependencies=[Depends(limit_attempts)])
+def register(credentials: Credentials, db: Database):
+    user = User(username=credentials.username.lower(),
+                password_hash=hasher.hash(credentials.password.get_secret_value()))
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise NexusException("NAME_UNAVAILABLE", "Username unavailable.", 409) from exc
+    return user
+
+
+@router.post("/login", response_model=Token, dependencies=[Depends(limit_attempts)])
+def login(credentials: Credentials, db: Database, response: Response):
+    user = db.scalar(select(User).where(User.username == credentials.username.lower()))
+    try:
+        hasher.verify(user.password_hash if user else _dummy_hash,
+                      credentials.password.get_secret_value())
+    except (InvalidHashError, VerificationError):
+        raise NexusException("INVALID_LOGIN", "Invalid username or password.", 401) from None
+    if not user:
+        raise NexusException("INVALID_LOGIN", "Invalid username or password.", 401)
+    token = secrets.token_urlsafe(32)
+    now = int(time.time())
+    db.execute(delete(LoginSession).where(LoginSession.expires_at <= now))
+    db.add(LoginSession(digest=token_digest(token), user_id=user.id, expires_at=now + SESSION_SECONDS))
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return Token(access_token=token)
+
+
+@router.get("/me", response_model=Profile)
+def me(db: Database, identity: Identity):
+    return db.get(User, identity.user_id)
+
+
+@router.post("/logout", status_code=204)
+def logout(db: Database, identity: Identity):
+    db.delete(identity)
+    db.commit()
+
+
+# backend/app/api/conversation.py
+from datetime import datetime
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel
+from sqlalchemy import delete, select
+
+from app.api.auth import Database
+from app.models import AgentRun, Conversation, Message
+from app.repositories.conversation_repository import ConversationRepository
+from app.repositories.message_repository import MessageRepository
+from app.schemas.conversation import ConversationResponse
+
+router = APIRouter(prefix="/conversations", tags=["Conversations"])
+
+
+class Summary(BaseModel):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class MessageView(BaseModel):
+    id: str
+    role: str
+    content: str
+    created_at: datetime
+
+
+@router.post("", response_model=ConversationResponse)
+def create_conversation(db: Database):
+    return ConversationResponse(conversation_id=ConversationRepository(db).create().id)
+
+
+@router.get("", response_model=list[Summary])
+def conversations(db: Database, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    return db.scalars(select(Conversation)
+                      .where(Conversation.project_id == db.info["project_id"])
+                      .order_by(Conversation.updated_at.desc(), Conversation.id)
+                      .offset(offset).limit(limit)).all()
+
+
+@router.get("/{conversation_id}/messages", response_model=list[MessageView])
+def history(conversation_id: str, db: Database):
+    return MessageRepository(db).get_messages(conversation_id)
+
+
+@router.delete("/{conversation_id}", status_code=204)
+def remove(conversation_id: str, db: Database):
+    conversation = ConversationRepository(db).require(conversation_id)
+    for model in (Message, AgentRun):
+        db.execute(delete(model).where(model.conversation_id == conversation.id))
+    db.delete(conversation)
+    db.commit()
+
+
+# backend/app/repositories/message_repository.py
+from sqlalchemy import func
+
+from app.models.message import Message
+from app.repositories.conversation_repository import ConversationRepository
+
+
+class MessageRepository:
+
+    def __init__(self, db):
+        self.db = db
+
+    def save(self, conversation_id, role, content):
+
+        conversation = ConversationRepository(self.db).require(conversation_id)
+        conversation.updated_at = func.now()
+        message = Message(
+            conversation_id=conversation_id,
+            role=role,
+            content=content,
+        )
+
+        self.db.add(message)
+
+        self.db.commit()
+
+    def get_messages(self, conversation_id):
+
+        ConversationRepository(self.db).require(conversation_id)
+        return (
+            self.db.query(Message)
+            .filter(
+                Message.conversation_id == conversation_id
+            )
+            .order_by(Message.created_at)
+            .all()
+        )

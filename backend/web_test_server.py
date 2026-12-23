@@ -1,5 +1,6 @@
 """Isolated loopback API for browser tests. No production credentials or stores."""
 import os
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -27,7 +28,18 @@ def main():
             yield "uses **SQLite**."
 
         GeminiProvider.stream = stream
-        GeminiProvider.generate = lambda *a, **kw: '{"memories":[]}'
+        def generate(self, messages, **options):
+            if messages[0].content.startswith("Review a bounded"):
+                data = json.loads(messages[-1].content)
+                return json.dumps({"findings": [
+                    {"line": int(n), "status": "partial", "reason": "Review the implementation.",
+                     "evidence": [int(next(iter(data["snapshot"])))],
+                     "next_step": "Verify the pilot.", "acceptance": "Run the tests."}
+                    for n in data["roadmap"]
+                ]})
+            return '{"memories":[]}'
+
+        GeminiProvider.generate = generate
         GeminiProvider.generate_with_tools = lambda *a, **kw: LLMResponse(text="Task completed.")
         client.models.embed_content = lambda **kw: SimpleNamespace(
             embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])

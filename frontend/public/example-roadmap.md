@@ -1,0 +1,3 @@
+- Allow users to register private accounts.
+- Save project conversations and messages.
+- Offer GitHub repository synchronization through MCP.

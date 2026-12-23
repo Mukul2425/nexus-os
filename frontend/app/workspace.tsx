@@ -29,6 +29,9 @@ import {
 import Landscape from "./landscape";
 import { Library, MemoriesPanel } from "./library";
 import { Files, Brain } from "lucide-react";
+import Tasks from "./tasks";
+import Reviews from "./reviews";
+import { BookOpenCheck, Workflow } from "lucide-react";
 import Chat from "./chat";
 
 const sections = [
@@ -36,6 +39,8 @@ const sections = [
   { key: "chat", label: "Chat", Icon: MessagesSquare },
   { key: "documents", label: "Documents", Icon: Files },
   { key: "memory", label: "Memory", Icon: Brain },
+  { key: "tasks", label: "Tasks", Icon: Workflow },
+  { key: "reviews", label: "Reviews", Icon: BookOpenCheck },
 ];
 export default function Workspace({
   user,
@@ -85,7 +90,7 @@ export default function Workspace({
   };
   const props: SectionProps = {
     root,
-    id: id || "",
+    id: /^[a-zA-Z0-9_-]+$/.test(id || "") ? id : "",
     go,
     refresh: threads.reload,
     threads: threads.data || [],
@@ -245,6 +250,10 @@ export default function Workspace({
                 </button>
               </Empty>
             </div>
+          ) : current.key === "tasks" ? (
+            <Tasks {...props} />
+          ) : current.key === "reviews" ? (
+            <Reviews {...props} key={id} />
           ) : current.key === "documents" ? (
             <Library {...props} />
           ) : current.key === "memory" ? (
@@ -264,14 +273,14 @@ export default function Workspace({
                 <Landscape />
                 <div>
                   <div className="eyebrow">Project workspace</div>
-                  <h2>What’s next?</h2>
-                  <button onClick={() => go("chat")}>
-                    Ask Nexus <ArrowUpRight />
+                  <h2>Review your progress</h2>
+                  <button onClick={() => go("reviews", "new")}>
+                    New review <ArrowUpRight />
                   </button>
                 </div>
               </div>
               <div className="grid-actions">
-                {sections.slice(1).map(({ key, Icon, label }) => (
+                {sections.slice(1, 5).map(({ key, Icon, label }) => (
                   <button key={key} onClick={() => go(key)}>
                     <span className="tile">
                       <Icon />

@@ -145,6 +145,8 @@ class GeminiProvider(LLMProvider):
     def generate(
         self,
         messages: list[ChatMessage],
+        *,
+        response_schema: dict | None = None,
     ) -> str:
 
         request_id = get_request_id()
@@ -173,6 +175,8 @@ class GeminiProvider(LLMProvider):
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
+                    response_mime_type="application/json" if response_schema else None,
+                    response_json_schema=response_schema,
                 ),
             )
 

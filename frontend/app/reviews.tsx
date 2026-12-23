@@ -1,0 +1,417 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  BookOpenCheck,
+  ChevronRight,
+  Download,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { api, useAction, useData, type SectionProps } from "./api";
+import { Loading, Empty, when } from "./ui";
+import type { Doc, Revision, Memories } from "./library";
+
+type Summary = { id: string; title: string; created_at: string };
+type Finding = {
+  line: number;
+  milestone: string;
+  status: string;
+  reason: string;
+  evidence: { line: number; text: string }[];
+  next_step: string;
+  acceptance: string;
+  decision: string;
+  note: string;
+};
+type Report = Summary & {
+  report: {
+    findings: Finding[];
+    roadmap: Doc;
+    snapshot: Doc;
+    decisions: string[];
+  };
+};
+
+function download(item: Report) {
+  const { findings, roadmap, snapshot, decisions } = item.report;
+  const markdown = [
+    "# Project review",
+    item.created_at,
+    `Roadmap: ${roadmap.name} v${roadmap.version} · Snapshot: ${snapshot.name} v${snapshot.version}`,
+    ...decisions.map((m) => "Decision: " + m),
+    ...findings.flatMap((f) => [
+      `## L${f.line} · ${f.milestone} (${f.status})`,
+      f.reason,
+      ...f.evidence.map((e) => `> Snapshot L${e.line}: ${e.text}`),
+      `Next step (${f.decision}): ${f.next_step}`,
+      "Acceptance: " + f.acceptance,
+      f.note && "Correction: " + f.note,
+    ]),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([markdown], { type: "text/markdown" }),
+  );
+  link.download = "review-" + item.id + ".md";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+function Row({
+  row,
+  url,
+  reload,
+}: {
+  row: Finding;
+  url: string;
+  reload: () => void;
+}) {
+  const action = useAction();
+  const [note, set] = useState(row.note);
+  function save(decision: string) {
+    action.run(async () => {
+      await api(url, "PATCH", { line: row.line, note, decision });
+      reload();
+    });
+  }
+  return (
+    <article className="panel box stack">
+      <div className="row wrap">
+        <span className={"badge " + row.status}>{row.status}</span>
+        <small>Roadmap line {row.line}</small>
+      </div>
+      <h2>{row.milestone}</h2>
+      <p>{row.reason}</p>
+      {!!row.evidence.length && (
+        <details>
+          <summary>Snapshot evidence · {row.evidence.length} lines</summary>
+          {row.evidence.map((e, i) => (
+            <pre key={i}>
+              L{e.line} {e.text}
+            </pre>
+          ))}
+        </details>
+      )}
+      <div>
+        <strong>Next step</strong>
+        <p>{row.next_step}</p>
+      </div>
+      <div>
+        <strong>Acceptance test</strong>
+        <p>{row.acceptance}</p>
+      </div>
+      <label>
+        Correction or note
+        <input
+          value={note}
+          maxLength={1000}
+          onChange={(e) => set(e.target.value)}
+          placeholder="Add your assessment"
+        />
+      </label>
+      <div className="row wrap">
+        <button
+          disabled={action.busy}
+          onClick={() => save("accepted")}
+          className={row.decision === "accepted" ? "primary" : ""}
+        >
+          {row.decision === "accepted" ? "Accepted" : "Accept"}
+        </button>
+        <button
+          disabled={action.busy}
+          onClick={() => save("dismissed")}
+          className={row.decision === "dismissed" ? "primary" : ""}
+        >
+          {row.decision === "dismissed" ? "Dismissed" : "Dismiss"}
+        </button>
+        <button
+          disabled={action.busy || note === row.note}
+          onClick={() => save(row.decision)}
+        >
+          Save note
+        </button>
+      </div>
+      {action.error && <p className="error">{action.error}</p>}
+    </article>
+  );
+}
+
+export default function Reviews({ root, id, go }: SectionProps) {
+  const url = root + "reviews",
+    action = useAction();
+  const history = useData<Summary[]>(url);
+  const [plan, setPlan] = useState(""),
+    [code, setCode] = useState("");
+  const [lines, select] = useState<number[]>([]),
+    [chosen, choose] = useState<string[]>([]);
+  const docs = useData<Doc[]>(root + "documents");
+  const memories = useData<Memories>(root + "memories?limit=1000");
+  const snapshot = docs.data?.find((d) => d.id === code);
+  const roadmap = docs.data?.find((d) => d.id === plan);
+  const text = useData<Revision>(
+    roadmap ? root + "documents/" + plan + "?version=" + roadmap.version : null,
+  );
+  const saved = useData<Report>(id && id !== "new" ? url + "/" + id : null);
+  const issue =
+    action.error ||
+    history.error ||
+    docs.error ||
+    text.error ||
+    memories.error ||
+    saved.error;
+  async function run() {
+    const report = await api<Report>(url, "POST", {
+      roadmap_id: plan,
+      roadmap_version: roadmap?.version,
+      snapshot_id: code,
+      snapshot_version: snapshot?.version,
+      lines,
+      memory_ids: chosen,
+    });
+    go("reviews", report.id);
+  }
+  async function sample() {
+    const names = ["example-roadmap.md", "example-snapshot.txt"];
+    const ids = [];
+    for (const name of names) {
+      const file = await fetch("/" + name);
+      if (!file.ok) throw new Error("Example unavailable.");
+      const data = new FormData();
+      data.set("document", await file.blob(), name);
+      ids.push(
+        (await api<{ document_id: string }>(root + "documents", "POST", data))
+          .document_id,
+      );
+    }
+    docs.reload();
+    setPlan(ids[0]);
+    setCode(ids[1]);
+    select([1, 2, 3]);
+  }
+  const report = saved.data?.report;
+  const options = docs.data?.map((d) => (
+    <option key={d.id} value={d.id}>
+      {d.name} · v{d.version}
+    </option>
+  ));
+  return (
+    <div className="stack">
+      <header className="row between wrap">
+        <h1>Project reviews</h1>
+        {id ? (
+          <button onClick={() => go("reviews")}>All reviews</button>
+        ) : (
+          <button className="primary" onClick={() => go("reviews", "new")}>
+            <Plus />
+            New review
+          </button>
+        )}
+      </header>
+      {issue && (
+        <p role="alert" className="error">
+          {issue}
+        </p>
+      )}
+      {!id ? (
+        <>
+          <p>
+            Compare a roadmap with an implementation snapshot and turn findings
+            into a sprint plan.
+          </p>
+          <section className="panel">
+            {!history.data ? (
+              <Loading />
+            ) : history.data.length ? (
+              history.data.map((r) => (
+                <button
+                  className="listRow"
+                  key={r.id}
+                  onClick={() => go("reviews", r.id)}
+                >
+                  <BookOpenCheck />
+                  <span className="clip">{r.title}</span>
+                  <small>{when(r.created_at)}</small>
+                  <ChevronRight />
+                </button>
+              ))
+            ) : (
+              <Empty icon={<BookOpenCheck />} title="No saved reviews">
+                <p>Start with two project documents or the Nexus OS example.</p>
+              </Empty>
+            )}
+          </section>
+        </>
+      ) : id === "new" ? (
+        <form
+          className="panel box"
+          onSubmit={(e) => {
+            e.preventDefault();
+            action.run(run);
+          }}
+        >
+          <div className="row between wrap">
+            <h2>Select evidence</h2>
+            <button
+              type="button"
+              disabled={action.busy}
+              onClick={() => action.run(sample)}
+            >
+              Load Nexus example
+            </button>
+          </div>
+          <p>
+            Use two{" "}
+            <button
+              className="inline"
+              type="button"
+              onClick={() => go("documents")}
+            >
+              uploaded documents
+            </button>{" "}
+            or add the example roadmap and code excerpts from Nexus v1.1.0.
+            Loading the example indexes both files in this project.
+          </p>
+          <label>
+            Roadmap
+            <select
+              value={plan}
+              onChange={(e) => {
+                setPlan(e.target.value);
+                select([]);
+              }}
+            >
+              <option value="">Choose a document</option>
+              {options}
+            </select>
+          </label>
+          <label>
+            Implementation snapshot
+            <select value={code} onChange={(e) => setCode(e.target.value)}>
+              <option value="">Choose a different document</option>
+              {options}
+            </select>
+          </label>
+          {text.data && (
+            <fieldset>
+              <legend>Roadmap lines · {lines.length}/8</legend>
+              <div>
+                {text.data.content.split(/\r\n?|\n/).map(
+                  (item, i) =>
+                    item.trim() && (
+                      <label key={i}>
+                        <input
+                          type="checkbox"
+                          checked={lines.includes(i + 1)}
+                          disabled={lines.length >= 8 && !lines.includes(i + 1)}
+                          onChange={(e) =>
+                            select(
+                              e.target.checked
+                                ? [...lines, i + 1]
+                                : lines.filter((n) => n !== i + 1),
+                            )
+                          }
+                        />
+                        <span>
+                          {i + 1}. {item}
+                        </span>
+                      </label>
+                    ),
+                )}
+              </div>
+            </fieldset>
+          )}
+          {!!memories.data?.total && (
+            <fieldset>
+              <legend>Include project memories · {chosen.length}/5</legend>
+              <div>
+                {memories.data.memories.map((m) => (
+                  <label key={m.id}>
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(m.id)}
+                      disabled={chosen.length >= 5 && !chosen.includes(m.id)}
+                      onChange={(e) =>
+                        choose(
+                          e.target.checked
+                            ? [...chosen, m.id]
+                            : chosen.filter((n) => n !== m.id),
+                        )
+                      }
+                    />
+                    <span>{m.content}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <small>
+            Only the selected evidence goes to the model. Reports retain cited
+            lines and selected memories after source deletion.
+          </small>
+          <button
+            className="primary"
+            disabled={
+              action.busy ||
+              !text.data ||
+              !snapshot ||
+              !lines.length ||
+              plan === code
+            }
+          >
+            {action.busy ? "Processing sources…" : "Run review"}
+            <ArrowRight />
+          </button>
+        </form>
+      ) : report && saved.data ? (
+        <>
+          <section className="panel box stack">
+            <div className="row between wrap">
+              <h2>
+                {report.roadmap.name} · v{report.roadmap.version}
+              </h2>
+              <button onClick={() => download(saved.data!)}>
+                <Download />
+                Export Markdown
+              </button>
+            </div>
+            <p>
+              Compared with {report.snapshot.name} v{report.snapshot.version} ·{" "}
+              {when(saved.data.created_at)}
+            </p>
+            <small>
+              Limited to the supplied snapshot. Check the cited lines before
+              accepting recommendations.
+            </small>
+            {report.decisions.map((m, i) => (
+              <p key={i}>Decision · {m}</p>
+            ))}
+          </section>
+          {report.findings.map((f) => (
+            <Row
+              key={f.line}
+              row={f}
+              url={url + "/" + id}
+              reload={saved.reload}
+            />
+          ))}
+          <button
+            className="danger"
+            onClick={() =>
+              confirm("Delete the saved review?") &&
+              action.run(async () => {
+                await api(url + "/" + id, "DELETE");
+                go("reviews");
+              })
+            }
+          >
+            <Trash2 />
+            Delete review
+          </button>
+        </>
+      ) : (
+        !issue && <Loading />
+      )}
+    </div>
+  );
+}

@@ -899,3 +899,88 @@ input[type="file"]::file-selector-button {
   padding: 9px;
   margin-right: 10px;
 }
+.box {
+  padding: clamp(16px, 3vw, 30px);
+}
+.box h2 {
+  overflow-wrap: anywhere;
+}
+.box select {
+  max-width: 100%;
+}
+.box label {
+  min-width: 0;
+}
+.box pre {
+  white-space: pre-wrap;
+}
+.box summary {
+  cursor: pointer;
+  color: #365d53;
+  font-weight: 600;
+}
+.badge.partial {
+  color: #874324;
+  background: #ffe8d3;
+}
+.badge.unknown {
+  color: #535557;
+  background: #ededed;
+}
+.badge.missing {
+  background: #fee4dc;
+  color: #a32013;
+}
+fieldset {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+fieldset > div {
+  overflow: auto;
+  max-height: 235px;
+}
+fieldset legend {
+  font-size: 13px;
+  font-weight: 650;
+}
+fieldset label {
+  display: flex;
+  align-items: baseline;
+  font-weight: 400;
+  padding: 7px 0;
+  cursor: pointer;
+}
+fieldset input {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  accent-color: var(--ink);
+}
+.box button.inline {
+  display: inline;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  border: 0;
+  min-height: auto;
+  text-decoration: underline;
+}
+.content.reviews,
+.content.tasks {
+  max-width: 960px;
+}
+@media (max-width: 1100px) {
+  .grid-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .grid-actions button > svg {
+    display: none;
+  }
+  .hero h2 {
+    max-width: 200px;
+  }
+}
