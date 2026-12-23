@@ -5,7 +5,7 @@ from pathlib import Path
 from app.core.config import settings
 from app.database.base import Base
 from app.database.session import engine
-from app.models.memory import Memory
+from app.models import Memory, Project, User
 from app.services.memory.vector_store import add_memory
 from app.services.rag.service import ingest_document
 from evaluation.agent.models import AgentEvaluationTask
@@ -21,12 +21,17 @@ def seed_workspace():
     if settings.DATABASE_URL != "sqlite://" or settings.ENVIRONMENT not in {"evaluation", "test"}:
         raise RuntimeError("Run evaluation in a disposable workspace.")
     Base.metadata.create_all(bind=engine)
-    for path in sorted(Path(__file__).parents[1].joinpath("documents").glob("*.md")):
-        ingest_document(path.name, path.read_bytes())
-
     with SessionLocal() as session:
+        session.info["project_id"] = "eval-project"
+        session.add(User(id="eval-owner", username="eval", password_hash="disabled"))
+        session.flush()
+        session.add(Project(id="eval-project", name="Evaluation", owner_id="eval-owner"))
+        session.commit()
+        for path in sorted(Path(__file__).parents[1].joinpath("documents").glob("*.md")):
+            ingest_document(session, path.name, path.read_bytes())
+
         memory = Memory(
-            id="pilot-stack",
+            id="pilot-stack", project_id="eval-project",
             content="My preferred backend stack for the pilot is FastAPI with SQLite.",
             memory_type="semantic",
             importance=5,
@@ -44,6 +49,7 @@ def execute_agent_task(
     """
 
     db = SessionLocal()
+    db.info["project_id"] = "eval-project"
 
     try:
         service = AgentService(

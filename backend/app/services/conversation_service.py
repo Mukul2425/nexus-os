@@ -37,6 +37,7 @@ class ConversationService:
         self.conversation_repository = ConversationRepository(db)
         self.message_repository = MessageRepository(db)
 
+        self.db = db
         self.llm_provider = llm_provider
 
         self.tool_registry = create_tool_registry()
@@ -132,6 +133,7 @@ class ConversationService:
         # -----------------------------------------------------
 
         rag_result = prepare_rag_question(
+            db=self.db,
             question=message,
             top_k=5,
         )
@@ -292,6 +294,7 @@ class ConversationService:
         # -----------------------------------------------------
 
         rag_result = prepare_rag_question(
+            db=self.db,
             question=message,
             top_k=5,
         )

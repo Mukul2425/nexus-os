@@ -72,7 +72,7 @@ def test_chat_returns_rag_sources(client):
     fake_retrieved_results = [
         {
             "content": "Nexus uses Gemini.",
-            "document": "nexus.txt",
+            "document": "nexus.txt", "version": 1,
             "document_id": "doc-123",
             "chunk_id": 0,
             "distance": 0.12,
@@ -110,7 +110,7 @@ def test_chat_returns_rag_sources(client):
         "response": "Gemini is used by Nexus.",
         "sources": [
             {
-                "document": "nexus.txt",
+                "document": "nexus.txt", "version": 1,
                 "document_id": "doc-123",
                 "chunk_id": 0,
                 "distance": 0.12,

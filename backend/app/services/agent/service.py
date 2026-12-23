@@ -70,6 +70,7 @@ class AgentService:
         max_repeated_actions: int = MAX_REPEATED_ACTIONS,
         safety_config: AgentSafetyConfig | None = None,
     ):
+        self.db = db
         self.llm_provider = llm_provider
 
         self.tool_registry = (
@@ -1097,6 +1098,7 @@ class AgentService:
 
         try:
             rag_result = prepare_rag_question(
+                db=self.db,
                 question=query,
                 top_k=5,
             )

@@ -1,93 +1,20 @@
 from unittest.mock import patch
 
+from app.services.rag.retriever import retrieve
+from app.services.rag.service import ingest_document
 
-def test_retrieve_returns_chunks():
 
-    fake_embedding = [0.1, 0.2, 0.3]
-
-    fake_results = {
-        "documents": [
-            [
-                "Nexus uses Gemini.",
-                "Nexus has conversation management.",
-            ]
-        ],
-        "metadatas": [
-            [
-                {
-                    "document": "nexus.txt",
-                    "document_id": "doc-123",
-                    "chunk_id": 0,
-                },
-                {
-                    "document": "nexus.txt",
-                    "document_id": "doc-123",
-                    "chunk_id": 1,
-                },
-            ]
-        ],
-        "distances": [
-            [
-                0.12,
-                0.35,
-            ]
-        ],
-    }
-
-    with patch(
-        "app.services.rag.retriever.embed_text",
-        return_value=fake_embedding,
-    ):
-
-        with patch(
-            "app.services.rag.retriever.search",
-            return_value=fake_results,
-        ):
-
-            from app.services.rag.retriever import retrieve
-
-            results = retrieve(
-                "What is Nexus?",
-                top_k=2,
-            )
-
+def test_retrieve_returns_chunks(db):
+    doc, _ = ingest_document(db, "nexus.txt", b"Nexus uses Gemini." * 60)
+    results = retrieve("What is Nexus?", db=db, top_k=2)
     assert len(results) == 2
+    assert {r["chunk_id"] for r in results} == {0, 1}
+    assert all(r["document_id"] == doc.id and r["document"] == "nexus.txt" for r in results)
+    assert all(r["distance"] == 0 for r in results)
+    assert all("Nexus uses Gemini." in r["content"] for r in results)
 
-    assert results[0]["content"] == (
-        "Nexus uses Gemini."
-    )
 
-    assert results[0]["document"] == (
-        "nexus.txt"
-    )
-
-    assert results[0]["chunk_id"] == 0
-
-    assert results[0]["distance"] == 0.12
-
-def test_retrieve_returns_empty_when_no_documents():
-
-    fake_results = {
-        "documents": [[]],
-        "metadatas": [[]],
-        "distances": [[]],
-    }
-
-    with patch(
-        "app.services.rag.retriever.embed_text",
-        return_value=[0.1, 0.2, 0.3],
-    ):
-
-        with patch(
-            "app.services.rag.retriever.search",
-            return_value=fake_results,
-        ):
-
-            from app.services.rag.retriever import retrieve
-
-            results = retrieve(
-                "Something unknown",
-                top_k=5,
-            )
-
-    assert results == []
+def test_retrieve_returns_empty_when_no_documents(db):
+    with patch("app.services.rag.retriever.embed_text") as embed:
+        assert retrieve("Something unknown", db=db) == []
+    embed.assert_not_called()

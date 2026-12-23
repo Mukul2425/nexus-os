@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
 class Source(BaseModel):
     document: str
     document_id: str
+    version: int
     chunk_id: int
     distance: float
 

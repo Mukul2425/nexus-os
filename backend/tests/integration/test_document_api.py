@@ -60,3 +60,25 @@ def test_failed_indexing_can_be_retried(client, call):
     assert collection.count() == 0
     assert upload(client, b"pilot").status_code == 200
     assert collection.count() == 1
+
+
+def test_version_lifecycle(client, db):
+    from app.services.rag.retriever import retrieve
+
+    first = upload(client, b"initial").json()
+    url = "/documents/" + first["document_id"]
+    assert client.get("/documents").json()[0]["id"] == first["document_id"]
+    files = {"document": ("plan.md", b"revision")}
+    with patch("app.services.rag.service.add_chunks", side_effect=RuntimeError):
+        assert client.put(url + "?expected_version=1", files=files).status_code == 503
+    assert retrieve("plan", db)[0]["content"] == "initial"
+    assert client.put(url + "?expected_version=1", files=files).json()["version"] == 2
+    assert client.get(url).json()["content"] == "revision"
+    assert client.get(url + "?version=1").json()["content"] == "initial"
+    assert [r["version"] for r in client.get(url + "/versions").json()] == [2, 1]
+    assert client.put(url + "?expected_version=1", files={"document": ("plan.md", b"stale")}).status_code == 409
+    assert [r["content"] for r in retrieve("plan", db)] == ["revision"]
+    assert client.delete(url).status_code == 204
+    assert client.get(url).status_code == 404
+    assert not retrieve("plan", db)
+    assert collection.count() == 0
