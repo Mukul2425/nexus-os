@@ -17,6 +17,8 @@ class AgentEvaluationExpectation:
 
     requires_rag: bool = False
     requires_memory: bool = False
+    required_document: str | None = None
+    required_memory_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,7 @@ class TaskEvaluation:
     groundedness: float
 
     errors: list[str] = field(default_factory=list)
+    evidence_required: bool = False
 
 
 @dataclass
@@ -113,6 +116,7 @@ class EvaluationReport:
                     "tool_call_count": result.tool_call_count,
                     "max_step_failure": result.max_step_failure,
                     "answer_relevance": result.answer_relevance,
+                    "evidence_required": result.evidence_required,
                     "groundedness": result.groundedness,
                     "errors": result.errors,
                 }

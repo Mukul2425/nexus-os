@@ -25,6 +25,7 @@ def make_task(
     max_steps=3,
     requires_rag=False,
     requires_memory=False,
+    required_document=None,
 ):
     return AgentEvaluationTask(
         id=task_id,
@@ -40,6 +41,7 @@ def make_task(
             max_steps=max_steps,
             requires_rag=requires_rag,
             requires_memory=requires_memory,
+            required_document=required_document,
         ),
     )
 
@@ -320,12 +322,13 @@ def test_rag_groundedness_requires_documents():
     assert evaluation.passed is False
 
 
-def test_rag_task_passes_with_documents():
+def test_rag_task_passes_with_expected_document_and_answer():
     task = make_task(
         category="rag",
         action_types=("rag", "answer"),
         tool_names=(),
-        keywords=(),
+        keywords=("FastAPI",),
+        required_document="nexus.md",
         min_tool_calls=0,
         max_tool_calls=0,
         requires_rag=True,
@@ -354,6 +357,7 @@ def test_rag_task_passes_with_documents():
     result = make_result(
         steps=steps,
         tool_call_count=0,
+        response="FastAPI provider architecture.",
         retrieved_documents=[
             {
                 "document": "nexus.md",
@@ -448,7 +452,7 @@ def test_evaluate_generates_aggregate_metrics():
         results={task.id: result},
     )
 
-    assert report.version == "1.0"
+    assert report.version == "1.0.1"
     assert report.metrics.total_tasks == 1
     assert report.metrics.successful_tasks == 1
     assert report.metrics.task_success_rate == 1.0
@@ -521,5 +525,20 @@ def test_agent_evaluation_dataset_is_valid_json():
         payload = json.load(file)
 
     assert isinstance(payload, dict)
-    assert payload["version"] == "1.0"
+    assert payload["version"] == "1.0.1"
     assert isinstance(payload["tasks"], list)
+
+def test_numeric_keyword_must_match_a_complete_number():
+    task = make_task(keywords=("12",))
+    result = make_result(response="The answer is 1200.")
+    assert AgentEvaluator().evaluate_task(task, result).answer_relevance == 0
+
+
+def test_unrelated_tasks_do_not_inflate_evidence_score():
+    direct = make_task(task_id="direct", action_types=(), tool_names=(), min_tool_calls=0)
+    document = make_task(task_id="document", requires_rag=True, required_document="plan.md")
+    report = AgentEvaluator().evaluate(
+        [direct, document], {"direct": make_result(tool_call_count=0)}
+    )
+    assert report.metrics.successful_tasks == 1
+    assert report.metrics.average_groundedness == 0.0
