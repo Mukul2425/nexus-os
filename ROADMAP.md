@@ -1,5 +1,11 @@
 # Nexus OS Roadmap
 
+## Product milestones
+
+- [v1.0.1 reliability](docs/V1.0.1.md) merged into develop.
+- [v1.1.0 private workspace API](docs/V1.1.0.md) implemented on the milestone branch.
+- Next target is a project page and a first evidence-backed review using the [product plan](docs/PRODUCT_PLAN.md).
+
 # Completed Milestones
 
 ## v0.1 — Backend Foundation
