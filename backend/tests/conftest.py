@@ -90,7 +90,9 @@ def db():
 
 
 @pytest.fixture
-def client(db):
+def public_client(db):
+    from app.api.auth import _attempts
+    _attempts.clear()
 
     def override_get_db():
 
@@ -109,3 +111,16 @@ def client(db):
         yield client
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(public_client, db):
+    from app.api.auth import token_digest
+    from app.models import LoginSession, User
+
+    db.add(User(id="test-user", username="tester", password_hash="unused"))
+    db.flush()
+    db.add(LoginSession(digest=token_digest("test-token"), user_id="test-user", expires_at=4102444800))
+    db.commit()
+    public_client.headers["Authorization"] = "Bearer test-token"
+    return public_client
