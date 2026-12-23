@@ -15,6 +15,8 @@ class LLMProvider(ABC):
     def generate(
         self,
         messages: list[ChatMessage],
+        *,
+        response_schema: dict | None = None,
     ) -> str:
         """
         Generate a complete response.

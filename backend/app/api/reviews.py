@@ -1,0 +1,74 @@
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from app.api.auth import Database
+from app.core.exceptions import NexusException
+from app.models import Review
+from app.services.llm.factory import create_llm_provider
+from app.services.review import ReviewRequest, build_report
+
+router = APIRouter(prefix="/reviews", tags=["Reviews"])
+
+
+class Summary(BaseModel):
+    id: str
+    title: str
+    created_at: datetime
+
+
+class Result(Summary):
+    report: dict
+
+
+class Feedback(BaseModel):
+    line: int
+    decision: Literal["accepted", "dismissed", "pending"]
+    note: str = Field(max_length=1000)
+
+
+def owned_review(db, review_id):
+    review = db.scalar(select(Review).where(
+        Review.project_id == db.info["project_id"], Review.id == review_id
+    ))
+    if review is None:
+        raise NexusException("REVIEW_NOT_FOUND", "Review not found.", 404)
+    return review
+
+
+@router.post("", response_model=Result, status_code=201)
+def run(data: ReviewRequest, db: Database):
+    return build_report(db, data, create_llm_provider())
+
+
+@router.get("", response_model=list[Summary])
+def history(db: Database):
+    return db.scalars(select(Review).where(Review.project_id == db.info["project_id"])
+                      .order_by(Review.created_at.desc(), Review.id)).all()
+
+
+@router.get("/{review_id}", response_model=Result)
+def read(review_id: str, db: Database):
+    return owned_review(db, review_id)
+
+
+@router.patch("/{review_id}", response_model=Result)
+def correct(review_id: str, data: Feedback, db: Database):
+    review = owned_review(db, review_id)
+    rows = review.report["findings"]
+    if not any(row["line"] == data.line for row in rows):
+        raise NexusException("INVALID_LINE", "Finding not found.", 404)
+    review.report = {**review.report, "findings": [
+        {**row, **data.model_dump()} if row["line"] == data.line else row for row in rows
+    ]}
+    db.commit()
+    return review
+
+
+@router.delete("/{review_id}", status_code=204)
+def remove(review_id: str, db: Database):
+    db.delete(owned_review(db, review_id))
+    db.commit()

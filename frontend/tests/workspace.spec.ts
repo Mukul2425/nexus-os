@@ -21,68 +21,116 @@ test("registration, restore, logout and login", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
-async function createProject(page:Page,name:string){
- await page.getByRole("button",{name:"New project"}).click()
- await page.getByLabel("Project name").fill(name)
- await page.getByRole("button",{name:"Create project"}).click()
- await expect(page.getByRole("heading",{name,exact:true})).toBeVisible()
+async function createProject(page: Page, name: string) {
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name").fill(name);
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 }
-test("switch and rename projects",async({page})=>{
- await register(page,"builder")
- await createProject(page,"Atlas")
- await page.getByLabel("Switch project").click()
- await createProject(page,"Orion")
- await page.getByLabel("Project settings").click()
- await page.getByLabel("Project name").fill("Orion II")
- await page.getByText("Save changes").click()
- await expect(page.getByRole("heading",{name:"Orion II"})).toBeVisible()
- await page.getByLabel("Switch project").click()
- await page.getByRole("button",{name:"Atlas"}).click()
- await expect(page.getByRole("heading",{name:"Atlas"})).toBeVisible()
-})
-test("stream and reopen a conversation",async({page})=>{
- await register(page,"writer")
- await createProject(page,"Research")
- await page.getByText("New chat",{exact:true}).click()
- await page.getByLabel("Message Nexus").fill("Which database?")
- await page.getByLabel("Send message").click()
- await expect(page.getByLabel("Delete chat")).toBeVisible()
- await page.reload()
- await expect(page.locator("article").getByText("SQLite")).toBeVisible()
-})
-async function nav(page:Page,label:string){await page.locator("nav").getByRole("button",{name:label,exact:true}).click()}
-async function upload(page:Page,name:string,content:string){
- await page.getByText("Upload document",{exact:true}).click()
- await page.locator('input[type="file"]').setInputFiles({name,mimeType:"text/plain",buffer:Buffer.from(content)})
- await page.getByRole("button",{name:"Upload",exact:true}).click()
- await expect(page.getByRole("dialog")).toHaveCount(0)
+test("switch and rename projects", async ({ page }) => {
+  await register(page, "builder");
+  await createProject(page, "Atlas");
+  await page.getByLabel("Switch project").click();
+  await createProject(page, "Orion");
+  await page.getByLabel("Project settings").click();
+  await page.getByLabel("Project name").fill("Orion II");
+  await page.getByText("Save changes").click();
+  await expect(page.getByRole("heading", { name: "Orion II" })).toBeVisible();
+  await page.getByLabel("Switch project").click();
+  await page.getByRole("button", { name: "Atlas" }).click();
+  await expect(page.getByRole("heading", { name: "Atlas" })).toBeVisible();
+});
+test("stream and reopen a conversation", async ({ page }) => {
+  await register(page, "writer");
+  await createProject(page, "Research");
+  await page.getByText("New chat", { exact: true }).click();
+  await page.getByLabel("Message Nexus").fill("Which database?");
+  await page.getByLabel("Send message").click();
+  await expect(page.getByLabel("Delete chat")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("article").getByText("SQLite")).toBeVisible();
+});
+async function nav(page: Page, label: string) {
+  await page
+    .locator("nav")
+    .getByRole("button", { name: label, exact: true })
+    .click();
 }
-test("documents, saved passages and memory management",async({page})=>{
- await register(page,"pilot")
- await createProject(page,"Library test")
- await nav(page,"Documents")
- await upload(page,"stack.md","We need SQLite.")
- await nav(page,"Chat")
- await page.getByLabel("Message Nexus").fill("Which DB?")
- await page.getByLabel("Send message").click()
- await page.getByRole("button",{name:/stack.md · v1/}).click()
- await expect(page.getByText("We need SQLite.")).toBeVisible()
- await page.keyboard.press("Escape")
- await nav(page,"Documents")
- await page.getByText("stack.md").click()
- await page.getByText("Upload new version").click()
- await page.locator('input[type="file"]').setInputFiles({name:"stack.md",mimeType:"text/plain",buffer:Buffer.from("New version")})
- await page.getByText("Save version").click()
- await expect(page.getByText("v2",{exact:true})).toBeVisible()
- await nav(page,"Memory")
- await page.getByRole("button",{name:"Add memory"}).click()
- await page.getByLabel("Memory text").fill("Project uses SQLite.")
- await page.getByText("Save memory").click()
- await page.getByText("Project uses SQLite.").click()
- await page.getByLabel("Memory text").fill("Prefer SQLite for now.")
- await page.getByText("Save memory").click()
- await page.getByText("Prefer SQLite for now.").click()
- page.once("dialog",dialog=>dialog.accept())
- await page.getByText("Delete memory").click()
- await expect(page.getByText("No memories yet")).toBeVisible()
-})
+async function upload(page: Page, name: string, content: string) {
+  await page.getByText("Upload document", { exact: true }).click();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(content),
+    });
+  await page.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+test("documents, saved passages and memory management", async ({ page }) => {
+  await register(page, "pilot");
+  await createProject(page, "Library test");
+  await nav(page, "Documents");
+  await upload(page, "stack.md", "We need SQLite.");
+  await nav(page, "Chat");
+  await page.getByLabel("Message Nexus").fill("Which DB?");
+  await page.getByLabel("Send message").click();
+  await page.getByRole("button", { name: /stack.md · v1/ }).click();
+  await expect(page.getByText("We need SQLite.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await nav(page, "Documents");
+  await page.getByText("stack.md").click();
+  await page.getByText("Upload new version").click();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name: "stack.md",
+      mimeType: "text/plain",
+      buffer: Buffer.from("New version"),
+    });
+  await page.getByText("Save version").click();
+  await expect(page.getByText("v2", { exact: true })).toBeVisible();
+  await nav(page, "Memory");
+  await page.getByRole("button", { name: "Add memory" }).click();
+  await page.getByLabel("Memory text").fill("Project uses SQLite.");
+  await page.getByText("Save memory").click();
+  await page.getByText("Project uses SQLite.").click();
+  await page.getByLabel("Memory text").fill("Prefer SQLite for now.");
+  await page.getByText("Save memory").click();
+  await page.getByText("Prefer SQLite for now.").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Delete memory").click();
+  await expect(page.getByText("No memories yet")).toBeVisible();
+});
+test("save and reopen a task and an evidence-backed review", async ({
+  page,
+}) => {
+  await register(page, "reviewer");
+  await createProject(page, "Nexus OS");
+  await nav(page, "Tasks");
+  await page.locator("textarea").fill("Help plan the pilot");
+  await page.getByRole("button", { name: "Run task" }).click();
+  await expect(page.getByText("Task completed.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Task completed.")).toBeVisible();
+  await nav(page, "Reviews");
+  await page.getByText("New review").click();
+  await page.getByText("Load Nexus example").click();
+  await page.getByText("Run review").click();
+  await page.locator("summary").first().click();
+  await expect(page.locator("pre").first()).toContainText("Nexus OS");
+  await page
+    .getByPlaceholder("Add your assessment")
+    .first()
+    .fill("Verify on staging");
+  await page.getByText("Accept", { exact: true }).first().click();
+  await expect(page.getByText("Accepted", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByPlaceholder("Add your assessment").first(),
+  ).toHaveValue("Verify on staging");
+  const download = page.waitForEvent("download");
+  await page.getByText("Export Markdown").click();
+  expect((await download).suggestedFilename()).toMatch(/review-.*\.md/);
+});

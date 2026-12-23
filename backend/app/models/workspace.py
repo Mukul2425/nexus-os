@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -58,6 +58,15 @@ class DocumentVersion(Created, Base):
     version: Mapped[int]
     content: Mapped[str] = mapped_column(Text)
     chunks: Mapped[int]
+
+
+class Review(Created, Base):
+    __tablename__ = "reviews"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    report: Mapped[dict] = mapped_column(JSON)
 
 
 class AgentRun(Created, Base):
