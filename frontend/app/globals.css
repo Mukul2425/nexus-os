@@ -294,3 +294,129 @@ dialog > header {
     padding: 18px;
   }
 }
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 20px;
+  min-height: 100dvh;
+  gap: 20px;
+  background: #fffefa;
+}
+.entry {
+  padding: 24px clamp(20px, 4vw, 82px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 42px;
+}
+.entry form {
+  align-self: center;
+  width: min(100%, 380px);
+  gap: 22px;
+}
+.entry form .primary {
+  height: 48px;
+  font-size: 15px;
+}
+.entry > .row {
+  gap: 6px;
+}
+.entry > .row svg {
+  width: 15px;
+}
+.welcome {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.welcome h1 {
+  font-size: clamp(33px, 3.2vw, 46px);
+  letter-spacing: -0.055em;
+}
+.field {
+  position: relative;
+}
+.field > svg,
+.field button {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  width: 17px;
+}
+.field input {
+  padding-inline: 42px;
+  height: 49px;
+}
+.field button {
+  left: auto;
+  right: 8px;
+  width: 34px;
+}
+.switch {
+  font-size: 13px;
+  justify-content: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.switch button.plain {
+  color: #b3421e;
+  font-weight: 650;
+  padding: 3px;
+}
+.art {
+  isolation: isolate;
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  align-items: end;
+  padding: clamp(30px, 4vw, 84px);
+  color: white;
+}
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 57%, #0b2525b5);
+  z-index: 1;
+}
+.art div {
+  position: relative;
+  z-index: 2;
+}
+.art span {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.2em;
+}
+.art h2 {
+  margin-top: 16px;
+  font-size: clamp(42px, 4.6vw, 77px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+@media (max-width: 800px) {
+  .auth {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+  }
+  .entry {
+    flex: 1;
+    padding: 14px;
+    gap: 35px;
+  }
+  .art {
+    height: 22dvh;
+    order: -1;
+    border-radius: 16px;
+  }
+  .art div,
+  .art:after {
+    display: none;
+  }
+  .entry > .row {
+    align-self: center;
+  }
+}
