@@ -64,7 +64,7 @@ class MemoryService:
             content
         )
 
-        for existing in self.repository.list(limit=1000):
+        for existing in self.repository.all_for_deduplication():
             if (
                 normalize_memory_content(existing.content)
                 == normalized_content
@@ -147,7 +147,7 @@ class MemoryService:
             content = content.strip()
             normalized_content = normalize_memory_content(content)
 
-            for existing in self.repository.list(limit=1000):
+            for existing in self.repository.all_for_deduplication():
                 if existing.id == memory.id:
                     continue
 

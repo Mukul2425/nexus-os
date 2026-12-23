@@ -85,3 +85,66 @@ def test_stale_index_and_unassigned_rows(client, db):
         "documents": [["private"]], "distances": [[0.01]],
     }):
         assert not retrieve("plan", db)
+
+
+def test_stream_and_saved_agent_run(public_client):
+    from app.schemas.llm import ToolCall
+    from app.services.agent.capabilities import MEMORY_TOOL_NAME, RAG_TOOL_NAME
+
+    client = public_client
+    alice = account(client, "alice")
+    first, cid, _, _ = workspace(client, alice, "ALICE_ONLY")
+    bob = account(client, "bobby")
+    second, second_cid, _, _ = workspace(client, bob, "BOB_ONLY")
+    task = {"conversation_id": second_cid, "message": "Show my decision"}
+    provider = MagicMock()
+    provider.generate.return_value = '{"memories":[]}'
+    prompts = []
+
+    async def stream(messages):
+        prompts.append(str(messages))
+        yield "Hello"
+
+    provider.stream = stream
+    with patch("app.api.chat.create_llm_provider", return_value=provider):
+        result = client.post(second + "/chat/stream", json=task)
+    assert result.text == "Hello"
+    assert "BOB_ONLY decision" in prompts[0] and "ALICE_ONLY" not in prompts[0]
+
+    provider.generate_with_tools.side_effect = [
+        LLMResponse(tool_calls=[ToolCall(name=name, arguments={"query": "pilot"})])
+        for name in (MEMORY_TOOL_NAME, RAG_TOOL_NAME)
+    ] + [LLMResponse(text="done")]
+    with patch("app.api.agent.create_llm_provider", return_value=provider):
+        result = client.post(second + "/agent/run", json=task)
+    assert result.status_code == 200
+    assert result.json()["status"] == "completed"
+    assert "observation" not in result.text
+    prompt = str(provider.generate_with_tools.call_args.args[0])
+    assert "BOB_ONLY decision" in prompt and "same.md" in prompt
+    assert "ALICE_ONLY" not in prompt
+    run = "/agent/runs/" + result.json()["execution_id"]
+    assert client.get(second + run).json()["response"] == "done"
+    assert len(client.get(second + f"/conversations/{second_cid}/runs").json()) == 1
+    client.headers.update(alice)
+    assert client.get(first + run).status_code == 404
+    assert client.get(second + run).status_code == 404
+    assert client.get(first + f"/conversations/{second_cid}/runs").status_code == 404
+    client.headers.update(bob)
+    assert client.delete(second + "/conversations/" + second_cid).status_code == 204
+    assert client.get(second + run).status_code == 404
+
+
+def test_all_workspace_operations_require_identity(public_client):
+    from app.main import app
+    import re
+
+    for path, methods in app.openapi()["paths"].items():
+        if not path.startswith(BASE):
+            continue
+        for method in methods:
+            response = public_client.request(method, re.sub(r"\{[^}]+\}", "placeholder", path))
+            assert response.status_code == 401, (method, path, response.text)
+            assert response.headers["WWW-Authenticate"] == "Bearer"
+    for legacy in ("/conversation", "/documents", "/chat", "/agent/run", "/memories"):
+        assert public_client.post(legacy).status_code == 404

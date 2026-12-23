@@ -52,6 +52,9 @@ class MemoryRepository:
 
         return list(self.db.scalars(statement).all())
 
+    def all_for_deduplication(self):
+        return self.db.scalars(select(Memory).where(Memory.project_id == self.project_id))
+
     def count(self) -> int:
         from sqlalchemy import func
 

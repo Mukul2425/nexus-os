@@ -35,7 +35,7 @@ def get_version(db, doc, number):
 
 
 def _parse(filename, content):
-    if not filename or len(filename) > 255 or any(c in filename for c in ("/", "\\", "\x00")):
+    if not filename.strip() or len(filename) > 255 or any(c in filename for c in ("/", "\\", "\x00")):
         raise NexusException("INVALID_DOCUMENT", "Supply a plain filename.", 422)
     if len(content) > settings.MAX_DOCUMENT_BYTES:
         raise NexusException("DOCUMENT_TOO_LARGE", "File exceeds the upload limit.", 413)
