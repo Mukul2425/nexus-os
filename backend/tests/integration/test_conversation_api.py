@@ -17,6 +17,7 @@ def test_history_and_deletion(client, db):
     cid = client.post("/conversations").json()["conversation_id"]
     MessageRepository(db).save(cid, "user", "Test history")
     assert client.get("/conversations").json()[0]["id"] == cid
+    assert client.get("/conversations").json()[0]["title"] == "Test history"
     url = "/conversations/" + cid
     assert client.get(url + "/messages").json()[0]["content"] == "Test history"
     assert client.delete(url).status_code == 204

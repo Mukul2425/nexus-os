@@ -67,3 +67,29 @@ export function useData<T>(path: string | null) {
     reload: () => refresh((v) => v + 1),
   };
 }
+export function useAction() {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { run, busy, error, clear: () => setError("") };
+}
+export type Thread = { id: string; title: string; updated_at: string };
+export type Entry = { id: string; role: string; content: string };
+export type SectionProps = {
+  root: string;
+  id: string;
+  go: (tab: string, id?: string) => void;
+  refresh: () => void;
+  threads: Thread[];
+};

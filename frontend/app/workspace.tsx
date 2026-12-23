@@ -1,0 +1,389 @@
+"use client";
+import { useState, useEffect } from "react";
+import {
+  LayoutGrid,
+  MessagesSquare,
+  Plus,
+  LogOut,
+  Menu,
+  FolderClosed,
+  Pencil,
+  Trash2,
+  ChevronsUpDown,
+  X,
+  ArrowUpRight,
+  ChevronRight,
+  MessageSquare,
+  PanelsTopLeft,
+} from "lucide-react";
+import { Brand, Modal, Loading, Empty, when } from "./ui";
+import {
+  api,
+  useData,
+  useAction,
+  type Project,
+  type Thread,
+  type User,
+  type SectionProps,
+} from "./api";
+import Landscape from "./landscape";
+import Chat from "./chat";
+
+const sections = [
+  { key: "overview", label: "Overview", Icon: LayoutGrid },
+  { key: "chat", label: "Chat", Icon: MessagesSquare },
+];
+export default function Workspace({
+  user,
+  end,
+}: {
+  user: User;
+  end: () => void;
+}) {
+  const projects = useData<Project[]>("projects");
+  const [hash, route] = useState(location.hash);
+  const [open, drawer] = useState(false),
+    [modal, setModal] = useState("");
+  const action = useAction();
+  useEffect(() => {
+    const update = () => {
+      route(location.hash);
+      drawer(false);
+      setModal("");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  const [projectId, tab, id] = hash.slice(1).split("/");
+  const project =
+    projects.data?.find((p) => p.id === projectId) || projects.data?.[0];
+  const current =
+    sections.find((s) => s.key === tab && project?.id === projectId) ||
+    sections[0];
+  const root = "projects/" + project?.id + "/";
+  const threads = useData<Thread[]>(
+    project ? root + "conversations?limit=100" : null,
+  );
+  const go = (key: string, item = "") => {
+    drawer(false);
+    location.hash = [project?.id, key, item].join("/");
+  };
+  const navigate = (key: string) => go(key);
+  const show = (name: string) => {
+    action.clear();
+    setModal(name);
+  };
+  const select = (pid: string) => {
+    location.hash = pid + "/overview";
+    show("");
+    drawer(false);
+  };
+  const props: SectionProps = {
+    root,
+    id: id || "",
+    go,
+    refresh: threads.reload,
+    threads: threads.data || [],
+  };
+  const screenError =
+    projects.error || threads.error || (!modal && action.error);
+  const recent = props.threads.slice(0, 5);
+  return (
+    <div className="shell">
+      {open && (
+        <button
+          className="scrim"
+          aria-label="Dismiss navigation"
+          onClick={() => drawer(false)}
+        />
+      )}
+      <aside className={"sidebar " + (open ? "opened" : "")}>
+        <div className="row between">
+          <Brand />
+          <button
+            className="icon mobile"
+            aria-label="Close navigation"
+            onClick={() => drawer(false)}
+          >
+            <X />
+          </button>
+        </div>
+        <button
+          className="selector"
+          aria-label="Switch project"
+          onClick={() => show("Projects")}
+        >
+          <span className="tile">
+            <FolderClosed />
+          </span>
+          <span className="clip">{project?.name || "Select a project"}</span>
+          <ChevronsUpDown />
+        </button>
+        {project && (
+          <>
+            <div className="eyebrow">Workspace</div>
+            <nav>
+              {sections.map(({ key, Icon, label }) => (
+                <button
+                  key={key}
+                  onClick={() => navigate(key)}
+                  aria-current={current.key === key ? "page" : undefined}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <div className="row between recentLabel">
+              <div className="eyebrow">Recent chats</div>
+              <button
+                className="icon"
+                aria-label="Start chat"
+                onClick={() => go("chat")}
+              >
+                <Plus />
+              </button>
+            </div>
+            {recent.map((t) => (
+              <button
+                className="recent"
+                key={t.id}
+                onClick={() => go("chat", t.id)}
+              >
+                <MessageSquare />
+                <span className="clip">{t.title}</span>
+              </button>
+            ))}
+            {!recent.length && (
+              <small className="inset">No conversations yet</small>
+            )}
+          </>
+        )}
+        <div className="identity row">
+          <span className="avatar">{user.username[0].toUpperCase()}</span>
+          <strong className="clip">{user.username}</strong>
+          <button
+            aria-label="Sign out"
+            title="Sign out"
+            className="icon"
+            onClick={() =>
+              action.run(async () => {
+                await api("auth/logout", "POST");
+                location.hash = "";
+                end();
+              })
+            }
+          >
+            <LogOut />
+          </button>
+        </div>
+      </aside>
+      <div className="desk">
+        <header className="top row">
+          <button
+            className="mobile icon"
+            aria-label="Open navigation"
+            onClick={() => drawer(true)}
+          >
+            <Menu />
+          </button>
+          <PanelsTopLeft />
+          <span className="clip">{project?.name || "Workspace"}</span>
+          {project && (
+            <>
+              <ChevronRight />
+              <strong>{current.label}</strong>
+              <button
+                className="icon"
+                title="Project settings"
+                aria-label="Project settings"
+                onClick={() => show("Project settings")}
+              >
+                <Pencil />
+              </button>
+            </>
+          )}
+        </header>
+        <main
+          className={"content " + current.key}
+          key={project?.id + current.key}
+        >
+          {screenError && (
+            <div role="alert" className="error">
+              {screenError}{" "}
+              <button
+                onClick={() => {
+                  projects.reload();
+                  threads.reload();
+                  action.clear();
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {!projects.data ? (
+            !projects.error && <Loading />
+          ) : !project ? (
+            <div className="start panel">
+              <div className="panorama">
+                <Landscape />
+              </div>
+              <Empty icon={<FolderClosed />} title="Create your first project">
+                <p>
+                  Keep conversations, documents and decisions together in a
+                  private workspace.
+                </p>
+                <button className="primary" onClick={() => show("New project")}>
+                  <Plus />
+                  New project
+                </button>
+              </Empty>
+            </div>
+          ) : current.key === "chat" ? (
+            <Chat {...props} key={id} />
+          ) : (
+            <div className="stack home">
+              <div className="row between wrap">
+                <h1>{project.name}</h1>
+                <button className="primary" onClick={() => go("chat")}>
+                  <Plus />
+                  New chat
+                </button>
+              </div>
+              <div className="hero">
+                <Landscape />
+                <div>
+                  <div className="eyebrow">Project workspace</div>
+                  <h2>What’s next?</h2>
+                  <button onClick={() => go("chat")}>
+                    Ask Nexus <ArrowUpRight />
+                  </button>
+                </div>
+              </div>
+              <div className="grid-actions">
+                {sections.slice(1).map(({ key, Icon, label }) => (
+                  <button key={key} onClick={() => go(key)}>
+                    <span className="tile">
+                      <Icon />
+                    </span>
+                    {label}
+                    <ArrowUpRight />
+                  </button>
+                ))}
+              </div>
+              <section className="panel">
+                <header className="row between">
+                  <h2>Recent conversations</h2>
+                  <button className="plain" onClick={() => go("chat")}>
+                    View all <ChevronRight />
+                  </button>
+                </header>
+                {!recent.length && (
+                  <Empty icon={<MessagesSquare />} title="Start a conversation">
+                    <p>Ask a question about your project to begin.</p>
+                  </Empty>
+                )}
+                {recent.map((t) => (
+                  <button
+                    className="listRow"
+                    key={t.id}
+                    onClick={() => go("chat", t.id)}
+                  >
+                    <MessageSquare />
+                    <span className="clip">{t.title}</span>
+                    <small>{when(t.updated_at)}</small>
+                    <ChevronRight />
+                  </button>
+                ))}
+              </section>
+            </div>
+          )}
+        </main>
+      </div>
+      {modal && (
+        <Modal title={modal} close={() => show("")}>
+          {action.error && (
+            <p className="error" role="alert">
+              {action.error}
+            </p>
+          )}
+          {modal === "Projects" ? (
+            <div className="stack">
+              {projects.data?.map((p) => (
+                <button
+                  className="listRow"
+                  key={p.id}
+                  onClick={() => select(p.id)}
+                >
+                  <FolderClosed />
+                  <span className="clip">{p.name}</span>
+                  <ChevronRight />
+                </button>
+              ))}
+              <button className="primary" onClick={() => show("New project")}>
+                <Plus />
+                New project
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = String(
+                  new FormData(e.currentTarget).get("name"),
+                ).trim();
+                action.run(async () => {
+                  const edit = modal === "Project settings";
+                  const p = await api<Project>(
+                    edit ? root.slice(0, -1) : "projects",
+                    edit ? "PATCH" : "POST",
+                    { name },
+                  );
+                  projects.reload();
+                  select(p.id);
+                });
+              }}
+            >
+              <label>
+                Project name
+                <input
+                  name="name"
+                  required
+                  maxLength={120}
+                  autoFocus
+                  defaultValue={
+                    modal === "Project settings" ? project?.name : ""
+                  }
+                  placeholder="e.g. Nexus OS"
+                />
+              </label>
+              <button disabled={action.busy} className="primary">
+                {modal === "New project" ? "Create project" : "Save changes"}
+              </button>
+              {modal === "Project settings" && (
+                <button
+                  disabled={action.busy}
+                  type="button"
+                  className="danger"
+                  onClick={() =>
+                    confirm("Delete this empty project?") &&
+                    action.run(async () => {
+                      await api(root.slice(0, -1), "DELETE");
+                      projects.reload();
+                      select("");
+                    })
+                  }
+                >
+                  <Trash2 />
+                  Delete empty project
+                </button>
+              )}
+            </form>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}

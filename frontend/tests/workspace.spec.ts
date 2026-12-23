@@ -21,3 +21,22 @@ test("registration, restore, logout and login", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
+async function createProject(page:Page,name:string){
+ await page.getByRole("button",{name:"New project"}).click()
+ await page.getByLabel("Project name").fill(name)
+ await page.getByRole("button",{name:"Create project"}).click()
+ await expect(page.getByRole("heading",{name,exact:true})).toBeVisible()
+}
+test("switch and rename projects",async({page})=>{
+ await register(page,"builder")
+ await createProject(page,"Atlas")
+ await page.getByLabel("Switch project").click()
+ await createProject(page,"Orion")
+ await page.getByLabel("Project settings").click()
+ await page.getByLabel("Project name").fill("Orion II")
+ await page.getByText("Save changes").click()
+ await expect(page.getByRole("heading",{name:"Orion II"})).toBeVisible()
+ await page.getByLabel("Switch project").click()
+ await page.getByRole("button",{name:"Atlas"}).click()
+ await expect(page.getByRole("heading",{name:"Atlas"})).toBeVisible()
+})
