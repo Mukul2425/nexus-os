@@ -1,37 +1,25 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 
-from app.api.chat import router as chat_router
-from app.api.conversation import router as conversation_router
-
+from app.api import agent, auth, chat, conversation, documents, memories
 from app.core.config import settings
-
-
-from app.logging.middleware import LoggingMiddleware
-from app.core.exceptions import NexusException
 from app.core.exception_handlers import nexus_exception_handler
-from app.api.documents import router as documents_router
-from app.api.memories import router as memories_router
-from app.api.agent import router as agent_router
+from app.core.exceptions import NexusException
+from app.logging.middleware import LoggingMiddleware
+
+app = FastAPI(title="Nexus Backend", version=settings.VERSION)
+app.add_middleware(LoggingMiddleware)
+app.add_exception_handler(NexusException, nexus_exception_handler)
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    # Default validation details can echo passwords and uploaded content.
+    return await nexus_exception_handler(
+        request, NexusException("INVALID_REQUEST", "Invalid request fields.", 422)
+    )
 
-app = FastAPI(
-    title="Nexus Backend",
-    version=settings.VERSION,
-)
 
-app.add_middleware(
-    LoggingMiddleware
-)
-
-app.include_router(chat_router)
-app.include_router(conversation_router)
-app.add_exception_handler(
-    NexusException,
-    nexus_exception_handler,
-)
-app.include_router(
-    documents_router
-)
-app.include_router(memories_router)
-app.include_router(agent_router)
+app.include_router(auth.router, prefix="/api/v1")
+for module in (chat, conversation, documents, memories, agent):
+    app.include_router(module.router, dependencies=[Depends(auth.require_session)])
