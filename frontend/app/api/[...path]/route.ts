@@ -14,7 +14,8 @@ async function route(
     !["auth", "projects"].includes(path[0]) ||
     req.headers.get("sec-fetch-site") === "cross-site" ||
     (req.headers.has("origin") &&
-      new URL(req.headers.get("origin")!).host !== req.headers.get("host"))
+      req.headers.get("origin") !==
+        req.nextUrl.protocol + "//" + req.headers.get("host"))
   ) {
     return new NextResponse(null, { status: 403 });
   }
