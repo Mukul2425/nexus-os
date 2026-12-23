@@ -85,7 +85,10 @@ function Row({
       <p>{row.reason}</p>
       {!!row.evidence.length && (
         <details>
-          <summary>Snapshot evidence · {row.evidence.length} lines</summary>
+          <summary>
+            Snapshot evidence · {row.evidence.length}{" "}
+            {row.evidence.length === 1 ? "line" : "lines"}
+          </summary>
           {row.evidence.map((e, i) => (
             <pre key={i}>
               L{e.line} {e.text}

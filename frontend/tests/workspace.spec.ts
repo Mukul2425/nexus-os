@@ -58,13 +58,11 @@ async function nav(page: Page, label: string) {
 }
 async function upload(page: Page, name: string, content: string) {
   await page.getByText("Upload document", { exact: true }).click();
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name,
-      mimeType: "text/plain",
-      buffer: Buffer.from(content),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name,
+    mimeType: "text/plain",
+    buffer: Buffer.from(content),
+  });
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
@@ -82,13 +80,11 @@ test("documents, saved passages and memory management", async ({ page }) => {
   await nav(page, "Documents");
   await page.getByText("stack.md").click();
   await page.getByText("Upload new version").click();
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "stack.md",
-      mimeType: "text/plain",
-      buffer: Buffer.from("New version"),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "stack.md",
+    mimeType: "text/plain",
+    buffer: Buffer.from("New version"),
+  });
   await page.getByText("Save version").click();
   await expect(page.getByText("v2", { exact: true })).toBeVisible();
   await nav(page, "Memory");
@@ -133,4 +129,54 @@ test("save and reopen a task and an evidence-backed review", async ({
   const download = page.waitForEvent("download");
   await page.getByText("Export Markdown").click();
   expect((await download).suggestedFilename()).toMatch(/review-.*\.md/);
+});
+test("mobile navigation and project review layout", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByText("Welcome back")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: info.outputPath("login.png") });
+  await register(page, "mobile");
+  await createProject(page, "Nexus OS");
+  await page.getByRole("button", { name: "New chat" }).click();
+  await page
+    .getByLabel("Message Nexus")
+    .fill("Which database powers our pilot?");
+  await page.getByLabel("Send message").click();
+  await expect(page.getByLabel("Delete chat")).toBeVisible();
+  await nav(page, "Overview");
+  await expect(
+    page
+      .locator("main")
+      .getByRole("button", { name: /Which database powers our pilot/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: info.outputPath("overview.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: info.outputPath("mobile.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.getByLabel("Open navigation").click();
+  await nav(page, "Reviews");
+  await page.getByRole("button", { name: "New review" }).click();
+  await page.getByText("Load Nexus example").click();
+  await page.getByText("Run review").click();
+  await expect(page.getByText("Export Markdown")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.screenshot({ path: info.outputPath("report.png") });
+});
+test("session bridge rejects foreign requests", async ({ request }) => {
+  expect((await request.get("/api/projects")).status()).toBe(403);
+  for (const origin of [
+    "https://elsewhere.invalid",
+    "null",
+    "https://127.0.0.1:3219",
+  ]) {
+    const response = await request.post("/api/auth/logout", {
+      headers: { "X-Nexus-Client": "workspace", Origin: origin },
+    });
+    expect(response.status()).toBe(403);
+  }
 });
