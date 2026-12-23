@@ -76,7 +76,14 @@ def db():
         bind=engine
     )
 
+    from app.models import User, Project
+
     session = TestingSessionLocal()
+    session.add(User(id="test-user", username="tester", password_hash="unused"))
+    session.flush()
+    session.add(Project(id="test-project", name="First", owner_id="test-user"))
+    session.commit()
+    session.info["project_id"] = "test-project"
 
     try:
         yield session
@@ -116,10 +123,8 @@ def public_client(db):
 @pytest.fixture
 def client(public_client, db):
     from app.api.auth import token_digest
-    from app.models import LoginSession, User
-
-    db.add(User(id="test-user", username="tester", password_hash="unused"))
-    db.flush()
+    from app.models import LoginSession
+    public_client.base_url = "http://testserver/api/v1/projects/test-project/"
     db.add(LoginSession(digest=token_digest("test-token"), user_id="test-user", expires_at=4102444800))
     db.commit()
     public_client.headers["Authorization"] = "Bearer test-token"

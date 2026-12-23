@@ -1,4 +1,5 @@
 from app.models.message import Message
+from app.repositories.conversation_repository import ConversationRepository
 
 
 class MessageRepository:
@@ -8,6 +9,9 @@ class MessageRepository:
 
     def save(self, conversation_id, role, content):
 
+        conversation = ConversationRepository(self.db).require(conversation_id)
+        from sqlalchemy import func
+        conversation.updated_at = func.now()
         message = Message(
             conversation_id=conversation_id,
             role=role,
@@ -20,6 +24,7 @@ class MessageRepository:
 
     def get_messages(self, conversation_id):
 
+        ConversationRepository(self.db).require(conversation_id)
         return (
             self.db.query(Message)
             .filter(

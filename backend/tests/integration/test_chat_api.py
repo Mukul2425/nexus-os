@@ -4,7 +4,7 @@ from app.schemas.llm import LLMResponse
 def test_chat(client):
 
     conversation_response = client.post(
-        "/conversation"
+        "/conversations"
     )
 
     assert conversation_response.status_code == 200
@@ -51,7 +51,7 @@ def test_chat(client):
 def test_chat_returns_rag_sources(client):
 
     conversation_response = client.post(
-        "/conversation"
+        "/conversations"
     )
 
     assert conversation_response.status_code == 200

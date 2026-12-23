@@ -8,7 +8,7 @@ from app.schemas.agent import (
 
 def test_agent_run_success(client):
     conversation_response = client.post(
-        "/conversation"
+        "/conversations"
     )
 
     assert conversation_response.status_code == 200
@@ -69,7 +69,7 @@ def test_agent_run_success(client):
     assert body["tool_call_count"] == 1
 
 def test_agent_run_passes_request_to_service(client):
-    conversation_id = "conversation-123"
+    conversation_id = client.post("/conversations").json()["conversation_id"]
 
     mock_result = AgentResult(
         execution_id="execution-123",
@@ -155,9 +155,10 @@ def test_agent_run_missing_body(client):
     assert response.status_code == 422
 
 def test_agent_run_returns_controlled_failure(client):
+    conversation_id = client.post("/conversations").json()["conversation_id"]
     mock_result = AgentResult(
         execution_id="execution-failed",
-        conversation_id="c1",
+        conversation_id=conversation_id,
         status=AgentStatus.FAILED,
         response=None,
         steps=[],
@@ -178,7 +179,7 @@ def test_agent_run_returns_controlled_failure(client):
         response = client.post(
             "/agent/run",
             json={
-                "conversation_id": "c1",
+                "conversation_id": conversation_id,
                 "message": "Do something.",
             },
         )
@@ -193,9 +194,10 @@ def test_agent_run_returns_controlled_failure(client):
     )
 
 def test_agent_run_returns_max_steps_status(client):
+    conversation_id = client.post("/conversations").json()["conversation_id"]
     mock_result = AgentResult(
         execution_id="execution-max-steps",
-        conversation_id="c1",
+        conversation_id=conversation_id,
         status=AgentStatus.MAX_STEPS_REACHED,
         response=None,
         steps=[],
@@ -216,7 +218,7 @@ def test_agent_run_returns_max_steps_status(client):
         response = client.post(
             "/agent/run",
             json={
-                "conversation_id": "c1",
+                "conversation_id": conversation_id,
                 "message": "Keep working forever.",
             },
         )

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
+from app.repositories.conversation_repository import ConversationRepository
 from app.schemas.agent import AgentResult
 from app.schemas.agent_api import (
     AgentRunRequest,
@@ -31,37 +32,16 @@ def get_agent_service(
     )
 
 
-def _resolve_agent_service(
-    db: Session = Depends(get_db),
-) -> AgentService:
-    """
-    Resolve the agent service for the API route.
-
-    This small wrapper intentionally calls get_agent_service()
-    at request time rather than binding it directly to the route.
-    That keeps dependency overrides/patching predictable in tests.
-    """
-
-    return get_agent_service(db)
-
-
 @router.post(
     "/agent/run",
     response_model=AgentRunResponse,
 )
 def run_agent(
     request: AgentRunRequest,
-    agent_service: AgentService = Depends(
-        _resolve_agent_service
-    ),
+    db: Session = Depends(get_db),
 ) -> AgentRunResponse:
-    """
-    Execute a Nexus agent task.
-
-    The endpoint is intentionally thin:
-    validation and orchestration remain inside AgentService.
-    """
-
+    ConversationRepository(db).require(request.conversation_id)
+    agent_service = get_agent_service(db)
     result: AgentResult = agent_service.run(
         conversation_id=request.conversation_id,
         task=request.message,
