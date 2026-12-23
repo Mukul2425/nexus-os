@@ -1,3 +1,4 @@
+from sqlalchemy import ForeignKey
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -10,6 +11,8 @@ from app.database.base import Base
 class Memory(Base):
     __tablename__ = "memories"
 
+    # Only pre-v1.1 rows may remain unassigned.
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id"), index=True)
     id: Mapped[str] = mapped_column(
         String(36),
         primary_key=True,

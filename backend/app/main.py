@@ -5,18 +5,14 @@ from app.api.conversation import router as conversation_router
 
 from app.core.config import settings
 
-from app.database.base import Base
-from app.database.session import engine
 
 from app.logging.middleware import LoggingMiddleware
 from app.core.exceptions import NexusException
 from app.core.exception_handlers import nexus_exception_handler
 from app.api.documents import router as documents_router
-from app.models import Memory
 from app.api.memories import router as memories_router
 from app.api.agent import router as agent_router
 
-Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI(
