@@ -184,6 +184,7 @@ class ConversationService:
             conversation_id,
             "assistant",
             answer,
+            sources=sources,
         )
 
         logger.info(
@@ -358,6 +359,7 @@ class ConversationService:
                 conversation_id,
                 "assistant",
                 answer,
+                sources=rag_result["sources"],
             )
 
             logger.info(

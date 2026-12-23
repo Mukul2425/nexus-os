@@ -71,3 +71,15 @@ def read_document(document_id: str, db: Database, version: int | None = Query(No
 @router.delete("/{document_id}", status_code=204)
 def remove_document(document_id: str, db: Database):
     delete_document(db, document_id)
+
+
+@router.get("/{document_id}/versions/{version}/chunks/{chunk_id}")
+def read_chunk(document_id: str, version: int, chunk_id: int, db: Database):
+    from app.core.exceptions import NexusException
+    from app.services.rag.chunker import chunk_text
+
+    row = get_version(db, require_document(db, document_id), version)
+    chunks = chunk_text(row.content)
+    if not 0 <= chunk_id < len(chunks):
+        raise NexusException("CHUNK_NOT_FOUND", "Passage unavailable.", 404)
+    return {"content": chunks[chunk_id]}

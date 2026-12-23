@@ -276,7 +276,10 @@ export default function Workspace({
               <section className="panel">
                 <header className="row between">
                   <h2>Recent conversations</h2>
-                  <button className="plain" onClick={() => go("chat")}>
+                  <button
+                    className="plain"
+                    onClick={() => go("chat", "history")}
+                  >
                     View all <ChevronRight />
                   </button>
                 </header>
