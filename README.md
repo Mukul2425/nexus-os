@@ -1,3 +1,36 @@
+# Nexus OS
+
+Nexus is a FastAPI backend for conversational AI, document retrieval, persistent memory and bounded agent tasks. The current implementation is for local, single-user use. Keep the server private until account and project isolation ship.
+
+## v1.0.1 reliability milestone
+
+Read the [implementation and verification notes](docs/V1.0.1.md) and [product plan](docs/PRODUCT_PLAN.md). The [roadmap](ROADMAP.md) records the original engineering milestones.
+
+### Run the offline suite
+
+Use Python 3.14 from the repository root. No Gemini key is needed for tests.
+
+```bash
+cd backend
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python -m pytest -q
+```
+
+### Run locally
+
+From the same backend directory, copy `.env.example` to `.env` only if you do not already have one. Set `GEMINI_API_KEY` in that local file. Chat, uploads and live evaluation use external model services and can consume quota.
+
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [interactive API documentation](http://127.0.0.1:8000/docs). Create a conversation with `POST /conversation`, then pass its `conversation_id` and a `message` to `POST /chat`. Use one server process with local SQLite and Chroma storage.
+
+---
+
 # Nexus OS Roadmap
 
 ## Vision
