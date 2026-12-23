@@ -843,3 +843,59 @@ pre {
   justify-content: center;
   margin-top: 12px;
 }
+.memoryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 18px;
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  gap: 20px;
+  padding: 20px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 480;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.note:hover,
+.grid-actions button:hover {
+  background: #fffcf7;
+}
+.note small {
+  margin-top: auto;
+}
+.note svg {
+  color: var(--muted);
+}
+.badge {
+  font-size: 12px;
+  line-height: 1.6;
+  background: #e7f0eb;
+  color: #295843;
+  border-radius: 6px;
+  font-weight: 600;
+  padding: 3px 8px;
+  width: fit-content;
+}
+dialog h2 {
+  overflow-wrap: anywhere;
+}
+dialog pre {
+  margin: 0;
+  max-height: 39vh;
+}
+input[type="file"] {
+  height: auto;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button {
+  border: 0;
+  background: #e7eee9;
+  border-radius: 7px;
+  padding: 9px;
+  margin-right: 10px;
+}

@@ -27,11 +27,15 @@ import {
   type SectionProps,
 } from "./api";
 import Landscape from "./landscape";
+import { Library, MemoriesPanel } from "./library";
+import { Files, Brain } from "lucide-react";
 import Chat from "./chat";
 
 const sections = [
   { key: "overview", label: "Overview", Icon: LayoutGrid },
   { key: "chat", label: "Chat", Icon: MessagesSquare },
+  { key: "documents", label: "Documents", Icon: Files },
+  { key: "memory", label: "Memory", Icon: Brain },
 ];
 export default function Workspace({
   user,
@@ -241,6 +245,10 @@ export default function Workspace({
                 </button>
               </Empty>
             </div>
+          ) : current.key === "documents" ? (
+            <Library {...props} />
+          ) : current.key === "memory" ? (
+            <MemoriesPanel {...props} />
           ) : current.key === "chat" ? (
             <Chat {...props} key={id} />
           ) : (
