@@ -3,11 +3,13 @@ from app.services.rag.retriever import retrieve
 
 def build_rag_context(
     question: str,
+    db,
     top_k: int = 5,
     max_distance: float = 0.8,
 ):
     results = retrieve(
         question,
+        db=db,
         top_k=top_k,
     )
 
@@ -35,6 +37,7 @@ def build_rag_context(
         {
             "document": result["document"],
             "document_id": result["document_id"],
+            "version": result["version"],
             "chunk_id": result["chunk_id"],
             "distance": result["distance"],
         }

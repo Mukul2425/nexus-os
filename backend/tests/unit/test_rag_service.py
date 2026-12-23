@@ -3,41 +3,39 @@ from unittest.mock import patch
 import pytest
 
 from app.core.exceptions import NexusException
+from app.models import Document
 from app.services.rag.service import ingest_document
-from app.services.rag.vector_store import chunk_ids
+from app.services.rag.vector_store import collection
 
 
-def test_ingest_document():
-    text = "Nexus uses Gemini."
-    stored = {chunk_ids("nexus.txt", 1)[0]: text}
+def test_ingest_document(db):
+    with patch("app.services.rag.service.embed_documents", return_value=[[0.1, 0.2, 0.3]]) as embed:
+        document, count = ingest_document(db, "nexus.txt", b"Nexus uses Gemini.")
+    assert (document.name, document.version, count) == ("nexus.txt", 1, 1)
+    assert collection.count() == 1
+    embed.assert_called_once_with(["Nexus uses Gemini."])
+
+
+def test_concurrent_upload_during_embedding(db):
+    def concurrent_write(chunks):
+        with patch("app.services.rag.service.embed_documents", return_value=[[0.1, 0.2, 0.3]]):
+            ingest_document(db, "nexus.txt", b"first writer")
+        return [[0.1, 0.2, 0.3]]
+
     with (
-        patch("app.services.rag.service.indexed_chunks", side_effect=[{}, {}, stored]),
-        patch("app.services.rag.service.embed_documents", return_value=[[0.1, 0.2, 0.3]]),
-        patch("app.services.rag.service.add_chunks") as add,
-    ):
-        result = ingest_document("nexus.txt", text.encode())
-    assert result == {"document": "nexus.txt", "chunks": 1}
-    add.assert_called_once_with(
-        chunks=[text], embeddings=[[0.1, 0.2, 0.3]], document_name="nexus.txt"
-    )
-
-
-def test_concurrent_upload_during_embedding():
-    other = {chunk_ids("nexus.txt", 1)[0]: "first writer"}
-    with (
-        patch("app.services.rag.service.indexed_chunks", side_effect=[{}, other]),
-        patch("app.services.rag.service.add_chunks") as add,
+        patch("app.services.rag.service.embed_documents", side_effect=concurrent_write),
         pytest.raises(NexusException) as error,
     ):
-        ingest_document("nexus.txt", b"second writer")
+        ingest_document(db, "nexus.txt", b"second writer")
     assert error.value.status_code == 409
-    add.assert_not_called()
+    assert collection.count() == 1
 
 
-def test_silent_index_failure_is_detected():
+def test_silent_index_failure_is_detected(db):
     with (
         patch("app.services.rag.service.add_chunks"),
         pytest.raises(NexusException) as error,
     ):
-        ingest_document("nexus.txt", b"no write")
+        ingest_document(db, "nexus.txt", b"no write")
     assert error.value.status_code == 503
+    assert not db.query(Document).count()

@@ -50,8 +50,9 @@ def test_seeded_sources_are_retrievable():
 
     seed_workspace()
     with SessionLocal() as db:
+        db.info["project_id"] = "eval-project"
+        text, sources = build_rag_context("Nexus", db=db)
         decisions = MemoryRetriever(db).retrieve("pilot")
     assert [row["memory_id"] for row in decisions] == ["pilot-stack"]
-    text, sources = build_rag_context("Nexus")
     assert "Gemini" in text and "ChromaDB" in text
     assert {"providers.md", "rag.md"} <= {source["document"] for source in sources}

@@ -4,10 +4,12 @@ from app.services.rag.context import build_rag_context
 
 def prepare_rag_question(
     question: str,
+    db,
     top_k: int = 5,
 ):
     context, sources = build_rag_context(
         question,
+        db=db,
         top_k=top_k,
     )
 

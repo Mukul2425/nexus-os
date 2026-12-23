@@ -215,7 +215,7 @@ def test_agent_retrieves_rag(
 
     monkeypatch.setattr(
         "app.services.agent.service.prepare_rag_question",
-        lambda question, top_k: {
+        lambda question, top_k, db: {
     "prompt": "Relevant context...",
     "sources": [
         {
@@ -273,7 +273,7 @@ def test_rag_observation_is_fed_back_to_agent(
 
     monkeypatch.setattr(
         "app.services.agent.service.prepare_rag_question",
-        lambda question, top_k: {
+        lambda question, top_k, db: {
     "prompt": "Relevant context...",
     "sources": [
         {
@@ -386,7 +386,7 @@ def test_agent_can_combine_memory_and_rag(
 
     monkeypatch.setattr(
         "app.services.agent.service.prepare_rag_question",
-        lambda question, top_k: {
+        lambda question, top_k, db: {
     "prompt": "Relevant context...",
     "sources": [
         {
