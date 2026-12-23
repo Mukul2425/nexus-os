@@ -1,3 +1,10 @@
+## v1.0.1 — Reliability and evaluation
+
+- Preserved memory, retrieved documents and tool results across agent turns.
+- Added upload limits, error responses, idempotent retries and conflict checks.
+- Isolated offline tests, added backend CI and included the multipart dependency.
+- Added a seeded live evaluation with source and decision checks. See the [milestone report](docs/V1.0.1.md) for results, scope and compatibility.
+
 v0.1.0
 ## Unreleased
 
