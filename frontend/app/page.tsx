@@ -8,6 +8,7 @@ import {
   UserRound,
   ShieldCheck,
 } from "lucide-react";
+import Workspace from "./workspace";
 import Landscape from "./landscape";
 import { api, type User } from "./api";
 import { Brand, Loading } from "./ui";
@@ -58,18 +59,7 @@ export default function Home() {
     }
   }
   if (user === undefined) return <Loading />;
-  if (user)
-    return (
-      <main className="stack">
-        <Brand />
-        <h1>Welcome, {user.username}</h1>
-        <button
-          onClick={() => api("auth/logout", "POST").then(() => setUser(null))}
-        >
-          Sign out
-        </button>
-      </main>
-    );
+  if (user) return <Workspace user={user} end={() => setUser(null)} />;
   return (
     <main className="auth">
       <section className="entry">

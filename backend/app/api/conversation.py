@@ -17,6 +17,7 @@ class Summary(BaseModel):
     id: str
     created_at: datetime
     updated_at: datetime
+    title: str
 
 
 class MessageView(BaseModel):
@@ -33,10 +34,15 @@ def create_conversation(db: Database):
 
 @router.get("", response_model=list[Summary])
 def conversations(db: Database, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
-    return db.scalars(select(Conversation)
+    first = (select(Message.content).where(Message.conversation_id == Conversation.id,
+                                          Message.role == "user")
+             .order_by(Message.created_at).limit(1).scalar_subquery())
+    rows = db.execute(select(Conversation, first)
                       .where(Conversation.project_id == db.info["project_id"])
                       .order_by(Conversation.updated_at.desc(), Conversation.id)
-                      .offset(offset).limit(limit)).all()
+                      .offset(offset).limit(limit))
+    return [Summary(id=row.id, created_at=row.created_at, updated_at=row.updated_at,
+                    title=(title or "New conversation")[:80]) for row, title in rows]
 
 
 @router.get("/{conversation_id}/messages", response_model=list[MessageView])
