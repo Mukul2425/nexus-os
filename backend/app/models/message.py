@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, JSON
 from sqlalchemy import DateTime
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
@@ -27,6 +27,8 @@ class Message(Base):
     role: Mapped[str] = mapped_column(
         nullable=False,
     )
+
+    sources: Mapped[list[dict] | None] = mapped_column(JSON)
 
     content: Mapped[str] = mapped_column(
         nullable=False,

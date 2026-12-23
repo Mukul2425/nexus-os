@@ -24,6 +24,7 @@ class MessageView(BaseModel):
     id: str
     role: str
     content: str
+    sources: list[dict] | None
     created_at: datetime
 
 

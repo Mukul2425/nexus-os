@@ -17,6 +17,21 @@ def main():
         )
         command.upgrade(Config("alembic.ini"), "head")
         from app.main import app
+        from app.services.llm.gemini import GeminiProvider
+        from app.services.rag.embeddings import client
+        from app.schemas.llm import LLMResponse
+        from types import SimpleNamespace
+
+        async def stream(self, messages):
+            yield "The pilot "
+            yield "uses **SQLite**."
+
+        GeminiProvider.stream = stream
+        GeminiProvider.generate = lambda *a, **kw: '{"memories":[]}'
+        GeminiProvider.generate_with_tools = lambda *a, **kw: LLMResponse(text="Task completed.")
+        client.models.embed_content = lambda **kw: SimpleNamespace(
+            embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])
+
 
         uvicorn.run(app, host="127.0.0.1", port=8219, log_level="warning")
 

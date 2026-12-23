@@ -9,7 +9,7 @@ class MessageRepository:
     def __init__(self, db):
         self.db = db
 
-    def save(self, conversation_id, role, content):
+    def save(self, conversation_id, role, content, *, sources=None):
 
         conversation = ConversationRepository(self.db).require(conversation_id)
         conversation.updated_at = func.now()
@@ -17,6 +17,7 @@ class MessageRepository:
             conversation_id=conversation_id,
             role=role,
             content=content,
+            sources=sources,
         )
 
         self.db.add(message)

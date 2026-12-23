@@ -730,3 +730,116 @@ dialog > header {
     font-size: 12px;
   }
 }
+.content.chat {
+  max-width: 980px;
+  padding-block: 16px 25px;
+}
+.chatFlow {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 110px);
+  gap: 15px;
+}
+.chatFlow header h2 {
+  margin-right: auto;
+  font-size: 18px;
+}
+.messages {
+  overflow: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px 8px;
+  scrollbar-width: thin;
+}
+.messages > * {
+  flex: none;
+}
+.messages .empty {
+  margin: auto;
+}
+.messages h3 {
+  font-size: 26px;
+}
+.bubble {
+  border-radius: 18px 18px 4px 18px;
+  background: #e6eee8;
+  align-self: end;
+  max-width: 85%;
+  padding: 12px 16px;
+  white-space: pre-wrap;
+}
+article > .row svg {
+  color: var(--accent);
+}
+.markdown {
+  line-height: 1.75;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+.markdown p {
+  color: inherit;
+  margin: 10px 0;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-size: 18px;
+  margin-block: 18px 10px;
+}
+.markdown td,
+.markdown th {
+  padding: 6px;
+  border: 1px solid var(--line);
+}
+.markdown table {
+  border-collapse: collapse;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f5f5ef;
+  padding: 16px;
+  border-radius: 12px;
+  line-height: 1.65;
+  max-height: 52vh;
+  overflow: auto;
+}
+.composer {
+  display: flex;
+  flex-direction: row;
+  align-items: end;
+  gap: 8px;
+  border: 1px solid #cfd5cc;
+  padding: 12px;
+  background: white;
+  box-shadow: 0 6px 18px #19352e08;
+  border-radius: 18px;
+}
+.composer textarea {
+  padding: 6px;
+  border: 0;
+  resize: none;
+  outline: none;
+}
+.composer:focus-within {
+  border-color: var(--accent);
+}
+.composer button {
+  width: 40px;
+  flex: none;
+  border-radius: 12px;
+}
+.sources button,
+.suggestions button {
+  padding: 6px 10px;
+  font-size: 12px;
+  min-height: 30px;
+  overflow-wrap: anywhere;
+}
+.suggestions {
+  justify-content: center;
+  margin-top: 12px;
+}

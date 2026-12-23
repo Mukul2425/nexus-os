@@ -40,3 +40,13 @@ test("switch and rename projects",async({page})=>{
  await page.getByRole("button",{name:"Atlas"}).click()
  await expect(page.getByRole("heading",{name:"Atlas"})).toBeVisible()
 })
+test("stream and reopen a conversation",async({page})=>{
+ await register(page,"writer")
+ await createProject(page,"Research")
+ await page.getByText("New chat",{exact:true}).click()
+ await page.getByLabel("Message Nexus").fill("Which database?")
+ await page.getByLabel("Send message").click()
+ await expect(page.getByLabel("Delete chat")).toBeVisible()
+ await page.reload()
+ await expect(page.locator("article").getByText("SQLite")).toBeVisible()
+})

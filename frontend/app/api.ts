@@ -85,7 +85,18 @@ export function useAction() {
   return { run, busy, error, clear: () => setError("") };
 }
 export type Thread = { id: string; title: string; updated_at: string };
-export type Entry = { id: string; role: string; content: string };
+export type Citation = {
+  document: string;
+  document_id: string;
+  version: number;
+  chunk_id: number;
+};
+export type Entry = {
+  id: string;
+  role: string;
+  content: string;
+  sources?: Citation[];
+};
 export type SectionProps = {
   root: string;
   id: string;
