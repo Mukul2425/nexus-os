@@ -10,7 +10,7 @@ from app.core.exceptions import (
 def test_llm_provider_error(client):
 
     conversation_response = client.post(
-        "/conversation"
+        "/conversations"
     )
 
     conversation_id = (

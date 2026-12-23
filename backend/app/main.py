@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
-from app.api import agent, auth, chat, conversation, documents, memories
+from app.api import agent, auth, chat, conversation, documents, memories, projects
 from app.core.config import settings
 from app.core.exception_handlers import nexus_exception_handler
 from app.core.exceptions import NexusException
@@ -21,5 +21,10 @@ async def invalid_request(request: Request, exc: RequestValidationError):
 
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(projects.router, prefix="/api/v1")
 for module in (chat, conversation, documents, memories, agent):
-    app.include_router(module.router, dependencies=[Depends(auth.require_session)])
+    app.include_router(
+        module.router,
+        prefix="/api/v1/projects/{project_id}",
+        dependencies=[Depends(projects.require_project)],
+    )

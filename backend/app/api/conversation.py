@@ -9,7 +9,7 @@ router = APIRouter()
 
 
 @router.post(
-    "/conversation",
+    "/conversations",
     response_model=ConversationResponse,
 )
 def create_conversation(

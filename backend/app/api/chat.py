@@ -3,6 +3,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
+from app.repositories.conversation_repository import ConversationRepository
 
 from app.schemas.chat import (
     ChatRequest,
@@ -28,6 +29,7 @@ def chat(
     db: Session = Depends(get_db),
 ):
 
+    ConversationRepository(db).require(request.conversation_id)
     service = ConversationService(
         db,
         llm_provider=create_llm_provider(),
@@ -50,6 +52,7 @@ async def chat_stream(
     db: Session = Depends(get_db),
 ):
 
+    ConversationRepository(db).require(request.conversation_id)
     llm_provider = create_llm_provider()
 
     service = ConversationService(

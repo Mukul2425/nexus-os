@@ -1,0 +1,63 @@
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+
+from app.api.auth import Database, Identity
+from app.core.exceptions import NexusException
+from app.models import Project
+
+router = APIRouter(prefix="/projects", tags=["Projects"])
+
+
+class ProjectName(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    name: str = Field(min_length=1, max_length=120)
+
+
+class ProjectView(BaseModel):
+    id: str
+    name: str
+    created_at: datetime
+
+
+def require_project(project_id: str, identity: Identity, db: Database) -> Project:
+    project = db.scalar(select(Project).where(
+        Project.id == project_id, Project.owner_id == identity.user_id
+    ))
+    if project is None:
+        raise NexusException("PROJECT_NOT_FOUND", "Project not found.", 404)
+    # FastAPI shares this request's session across dependencies and handlers.
+    db.info["project_id"] = project.id
+    return project
+
+
+OwnedProject = Annotated[Project, Depends(require_project)]
+
+
+@router.post("", response_model=ProjectView, status_code=201)
+def create_project(data: ProjectName, db: Database, identity: Identity):
+    project = Project(name=data.name, owner_id=identity.user_id)
+    db.add(project)
+    db.commit()
+    return project
+
+
+@router.get("", response_model=list[ProjectView])
+def list_projects(db: Database, identity: Identity):
+    return db.scalars(select(Project).where(Project.owner_id == identity.user_id)
+                      .order_by(Project.created_at.desc(), Project.id)).all()
+
+
+@router.get("/{project_id}", response_model=ProjectView)
+def get_project(project: OwnedProject):
+    return project
+
+
+@router.patch("/{project_id}", response_model=ProjectView)
+def rename_project(data: ProjectName, project: OwnedProject, db: Database):
+    project.name = data.name
+    db.commit()
+    return project

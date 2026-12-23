@@ -1,7 +1,7 @@
 def test_create_conversation(client):
 
     response = client.post(
-        "/conversation"
+        "/conversations"
     )
 
     assert response.status_code == 200
