@@ -1,10 +1,10 @@
 # Nexus OS
 
-Nexus is a FastAPI backend for conversational AI, document retrieval, persistent memory and bounded agent tasks. The current implementation is for local, single-user use. Keep the server private until account and project isolation ship.
+Nexus is a FastAPI backend for conversational AI, versioned document retrieval, private project memories and bounded agent tasks. Run the current pilot on localhost with a single server process.
 
-## v1.0.1 reliability milestone
+## v1.1.0 | API, identity and private projects
 
-Read the [implementation and verification notes](docs/V1.0.1.md) and [product plan](docs/PRODUCT_PLAN.md). The [roadmap](ROADMAP.md) records the original engineering milestones.
+Read the [batch results, API guide and migration notes](docs/V1.1.0.md), [v1.0.1 baseline](docs/V1.0.1.md) and [product plan](docs/PRODUCT_PLAN.md).
 
 ### Run the offline suite
 
@@ -19,15 +19,19 @@ python -m pip check
 python -m pytest -q
 ```
 
-### Run locally
+### Start a fresh local workspace
 
-From the same backend directory, copy `.env.example` to `.env` only if you do not already have one. Set `GEMINI_API_KEY` in that local file. Chat, uploads and live evaluation use external model services and can consume quota.
+From the backend directory, copy `.env.example` to `.env` only if needed and set `GEMINI_API_KEY`. Model requests and document indexing can consume provider quota. To retain an existing database, follow the [upgrade and recovery procedure](docs/V1.1.0.md#local-upgrade-and-recovery) before changing storage. The example below uses separate v1.1 paths.
 
 ```bash
+export DATABASE_URL=sqlite:///./nexus-v110.db
+export CHROMA_PATH=./chroma_v110
+python -m alembic upgrade head
+python -m alembic check
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [interactive API documentation](http://127.0.0.1:8000/docs). Create a conversation with `POST /conversation`, then pass its `conversation_id` and a `message` to `POST /chat`. Use one server process with local SQLite and Chroma storage.
+Keep the same storage settings across restarts. In the [interactive API docs](http://127.0.0.1:8000/docs), register and log in under `/api/v1/auth`. Use **Authorize** with the returned access token, then create a project and a conversation. All workspace routes now begin with `/api/v1/projects/{project_id}`. See the [API contract](docs/V1.1.0.md#api-contract) for the full flow.
 
 ---
 

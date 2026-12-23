@@ -107,3 +107,4 @@ htmlcov/
 evaluation/embedding_cache.json
 backend/evaluation/embedding_cache.json
 backend/evaluation/agent/live-report.json
+backend/chroma_v110/

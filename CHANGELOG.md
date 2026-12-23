@@ -1,3 +1,11 @@
+## v1.1.0 — API, identity and private projects
+
+- Added Alembic migrations, local accounts, expiring bearer sessions and private projects.
+- Moved workspace operations to project-scoped /api/v1 routes. Existing unversioned clients must update.
+- Added conversation history, saved agent results and document version management.
+- Scoped SQL and vector access and excluded legacy content until ownership can be established.
+- See the [batch results and migration guide](docs/V1.1.0.md) before using an existing database.
+
 ## v1.0.1 — Reliability and evaluation
 
 - Preserved memory, retrieved documents and tool results across agent turns.
