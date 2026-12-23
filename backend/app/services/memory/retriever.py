@@ -46,13 +46,9 @@ class MemoryRetriever:
 
         results = search_memories(
             query=query,
+            project_id=self.repository.project_id,
             top_k=limit,
         )
-
-        documents = results.get(
-            "documents",
-            [[]],
-        )[0]
 
         metadatas = results.get(
             "metadatas",
@@ -66,11 +62,9 @@ class MemoryRetriever:
 
         retrieved = []
 
-        for document, metadata, distance in zip(
-            documents,
-            metadatas,
-            distances,
-        ):
+        for metadata, distance in zip(metadatas, distances):
+            if not metadata or metadata.get("project_id") != self.repository.project_id:
+                continue
             if distance > self.distance_threshold:
                 continue
 

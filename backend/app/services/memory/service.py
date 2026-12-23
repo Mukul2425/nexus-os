@@ -81,6 +81,7 @@ class MemoryService:
 
         try:
             add_memory(
+                project_id=self.repository.project_id,
                 memory_id=memory.id,
                 content=memory.content,
                 memory_type=memory.memory_type,
@@ -141,6 +142,9 @@ class MemoryService:
             raise MemoryNotFoundError()
 
         if content is not None:
+            if not content.strip():
+                raise InvalidMemoryError("Memory content cannot be empty.")
+            content = content.strip()
             normalized_content = normalize_memory_content(content)
 
             for existing in self.repository.list(limit=1000):
@@ -164,6 +168,7 @@ class MemoryService:
 
         try:
             update_memory(
+                project_id=self.repository.project_id,
                 memory_id=memory.id,
                 content=memory.content,
                 memory_type=memory.memory_type,
@@ -189,7 +194,7 @@ class MemoryService:
         self.repository.delete(memory)
 
         try:
-            delete_memory(memory.id)
+            delete_memory(memory.id, project_id=self.repository.project_id)
         except Exception:
             logger.exception(
                 "memory_vector_delete_failed memory_id=%s",

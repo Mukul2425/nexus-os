@@ -38,7 +38,8 @@ def seed_workspace():
         )
         session.add(memory)
         session.commit()
-        add_memory(memory.id, memory.content, memory.memory_type, memory.importance)
+        add_memory(memory.id, memory.content, memory.memory_type, memory.importance,
+                   project_id=memory.project_id)
 
 
 def execute_agent_task(
