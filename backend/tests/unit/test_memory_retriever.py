@@ -25,6 +25,7 @@ def test_retrieve_relevant_memories(db):
         "metadatas": [
             [
                 {
+                    "project_id": "test-project",
                     "memory_id": memory.id,
                     "memory_type": "semantic",
                     "importance": 4,
@@ -70,6 +71,7 @@ def test_retrieve_filters_distant_memories(db):
         "metadatas": [
             [
                 {
+                    "project_id": "test-project",
                     "memory_id": memory.id,
                     "memory_type": "semantic",
                     "importance": 4,
@@ -104,6 +106,7 @@ def test_retrieve_ignores_deleted_memory(db):
         "metadatas": [
             [
                 {
+                    "project_id": "test-project",
                     "memory_id": "does-not-exist",
                     "memory_type": "semantic",
                     "importance": 4,

@@ -14,6 +14,7 @@ def test_add_memory(mock_embed):
     ) as mock_upsert:
 
         vector_store.add_memory(
+            project_id="project",
             memory_id="memory-1",
             content="User prefers Python.",
             memory_type="semantic",
@@ -33,7 +34,7 @@ def test_delete_memory():
     ) as mock_delete:
 
         vector_store.delete_memory(
-            "memory-1"
+            "memory-1", project_id="project"
         )
 
         mock_delete.assert_called_once()

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import MemoryNotFoundError
 from app.models.memory import Memory
 
 
@@ -10,6 +11,7 @@ class MemoryRepository:
 
     def __init__(self, db: Session):
         self.db = db
+        self.project_id = db.info["project_id"]
 
     def create(
         self,
@@ -18,6 +20,7 @@ class MemoryRepository:
         importance: int = 3,
     ) -> Memory:
         memory = Memory(
+            project_id=self.project_id,
             content=content,
             memory_type=memory_type,
             importance=importance,
@@ -30,7 +33,9 @@ class MemoryRepository:
         return memory
 
     def get(self, memory_id: str) -> Memory | None:
-        return self.db.get(Memory, memory_id)
+        return self.db.scalar(select(Memory).where(
+            Memory.project_id == self.project_id, Memory.id == memory_id
+        ).execution_options(populate_existing=True))
 
     def list(
         self,
@@ -39,7 +44,8 @@ class MemoryRepository:
     ) -> list[Memory]:
         statement = (
             select(Memory)
-            .order_by(Memory.updated_at.desc())
+            .where(Memory.project_id == self.project_id)
+            .order_by(Memory.updated_at.desc(), Memory.id)
             .offset(offset)
             .limit(limit)
         )
@@ -49,7 +55,7 @@ class MemoryRepository:
     def count(self) -> int:
         from sqlalchemy import func
 
-        statement = select(func.count()).select_from(Memory)
+        statement = select(func.count()).select_from(Memory).where(Memory.project_id == self.project_id)
 
         return int(self.db.scalar(statement) or 0)
 
@@ -61,6 +67,8 @@ class MemoryRepository:
         memory_type: str | None = None,
         importance: int | None = None,
     ) -> Memory:
+        if memory.project_id != self.project_id:
+            raise MemoryNotFoundError()
         if content is not None:
             memory.content = content
 
@@ -78,5 +86,7 @@ class MemoryRepository:
         return memory
 
     def delete(self, memory: Memory) -> None:
+        if memory.project_id != self.project_id:
+            raise MemoryNotFoundError()
         self.db.delete(memory)
         self.db.commit()
