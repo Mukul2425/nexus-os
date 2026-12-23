@@ -1,11 +1,171 @@
-import { Brand } from "./ui";
+"use client";
+import { useState, useEffect, type FormEvent } from "react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  UserRound,
+  ShieldCheck,
+} from "lucide-react";
 import Landscape from "./landscape";
+import { api, type User } from "./api";
+import { Brand, Loading } from "./ui";
+
 export default function Home() {
+  const [user, setUser] = useState<User | null>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [signup, register] = useState(false);
+  const [show, reveal] = useState(false);
+  useEffect(() => {
+    const end = () => {
+      setUser(null);
+      register(false);
+      reveal(false);
+    };
+    window.addEventListener("session-ended", end);
+    const c = new AbortController();
+    api<User>("auth/me", "GET", undefined, c.signal)
+      .then(setUser)
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          end();
+          if (e.status !== 401) setError(e.message);
+        }
+      });
+    return () => {
+      c.abort();
+      window.removeEventListener("session-ended", end);
+    };
+  }, []);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    setError("");
+    try {
+      if (signup) {
+        await api("auth/register", "POST", data);
+        register(false);
+      }
+      await api("auth/login", "POST", data);
+      setUser(await api<User>("auth/me"));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (user === undefined) return <Loading />;
+  if (user)
+    return (
+      <main className="stack">
+        <Brand />
+        <h1>Welcome, {user.username}</h1>
+        <button
+          onClick={() => api("auth/logout", "POST").then(() => setUser(null))}
+        >
+          Sign out
+        </button>
+      </main>
+    );
   return (
-    <main className="intro">
-      <Landscape />
-      <Brand />
-      <h1>Project workspace</h1>
+    <main className="auth">
+      <section className="entry">
+        <Brand />
+        <form onSubmit={submit}>
+          <div className="stack welcome">
+            <h1>{signup ? "Create your account" : "Welcome back"}</h1>
+            <p>
+              {signup
+                ? "Set up your private Nexus workspace."
+                : "Sign in to your Nexus workspace."}
+            </p>
+          </div>
+          <label>
+            Username
+            <div className="field">
+              <UserRound />
+              <input
+                required
+                name="username"
+                placeholder="Your username"
+                autoComplete="username"
+                minLength={3}
+                maxLength={64}
+                pattern="[a-zA-Z0-9_.\-]+"
+                title="Use letters, numbers, underscores, periods or hyphens"
+              />
+            </div>
+          </label>
+          <label>
+            Password
+            <div className="field">
+              <LockKeyhole />
+              <input
+                required
+                type={show ? "text" : "password"}
+                name="password"
+                placeholder={
+                  signup ? "At least 15 characters" : "Your password"
+                }
+                autoComplete={signup ? "new-password" : "current-password"}
+                minLength={15}
+                maxLength={256}
+              />
+              <button
+                type="button"
+                className="icon"
+                aria-label={show ? "Hide password" : "Show password"}
+                onClick={() => reveal(!show)}
+              >
+                {show ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
+          </label>
+          {signup && <small>Use 15–256 characters for your password.</small>}
+          {error && (
+            <div role="alert" className="error">
+              {error}
+            </div>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}{" "}
+            <ArrowRight />
+          </button>
+          <div className="row switch">
+            <span>{signup ? "Already have an account?" : "New to Nexus?"}</span>
+            <button
+              className="plain"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                register(!signup);
+                setError("");
+                reveal(false);
+              }}
+            >
+              {signup ? "Sign in" : "Create account"}
+            </button>
+          </div>
+        </form>
+        <small className="row">
+          <ShieldCheck />
+          Private workspace
+        </small>
+      </section>
+      <aside className="art">
+        <Landscape />
+        <div>
+          <span>01 / PROJECT WORKSPACE</span>
+          <h2>
+            Pick up where
+            <br />
+            you left off.
+          </h2>
+        </div>
+      </aside>
     </main>
   );
 }
