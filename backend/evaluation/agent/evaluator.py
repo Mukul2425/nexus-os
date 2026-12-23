@@ -23,7 +23,7 @@ class AgentEvaluator:
     task expectations.
     """
 
-    VERSION = "1.0"
+    VERSION = "1.0.1"
 
     def evaluate_task(
         self,
@@ -124,20 +124,10 @@ class AgentEvaluator:
             expected=expected,
         )
 
-        if expected.requires_rag and groundedness < 1.0:
+        if groundedness < 1.0:
             errors.append(
-                "RAG was required but no retrieved documents "
-                "were available."
+                "Required evidence or expected answer terms were missing."
             )
-        memory_requirement_satisfied = (
-             not expected.requires_memory 
-             or bool(result.retrieved_memories) 
-             )
-
-        if expected.requires_memory and not memory_requirement_satisfied: 
-            errors.append( 
-                "Memory retrieval was required but no memories " "were returned."
-        )
 
         passed = (
             status_correct
@@ -147,7 +137,6 @@ class AgentEvaluator:
             and not max_step_failure
             and answer_relevance == 1.0
             and groundedness == 1.0
-            and memory_requirement_satisfied
             and result.tool_call_count >= expected.min_tool_calls
             and (
                 expected.max_tool_calls is None
@@ -174,6 +163,7 @@ class AgentEvaluator:
             answer_relevance=answer_relevance,
             groundedness=groundedness,
             errors=errors,
+            evidence_required=expected.requires_rag or expected.requires_memory,
         )
 
     def evaluate(
@@ -202,6 +192,7 @@ class AgentEvaluator:
                         max_step_failure=False,
                         answer_relevance=0.0,
                         groundedness=0.0,
+                        evidence_required=task.expected.requires_rag or task.expected.requires_memory,
                         errors=["No AgentResult produced for task."],
                     )
                 )
@@ -296,22 +287,37 @@ class AgentEvaluator:
         matches = sum(
             1
             for keyword in expected.required_keywords
-            if cls._normalize(keyword) in normalized_answer
+            if re.search(
+                rf"(?<!\w){re.escape(cls._normalize(keyword))}(?!\w)",
+                normalized_answer,
+            )
         )
 
         return matches / len(expected.required_keywords)
 
-    @staticmethod
+    @classmethod
     def _groundedness(
+        cls,
         result: AgentResult,
         expected: AgentEvaluationExpectation,
     ) -> float:
-        if not expected.requires_rag:
+        """A deterministic check of labeled evidence and answer terms only."""
+        if not (expected.requires_rag or expected.requires_memory):
             return 1.0
-
-        if not result.retrieved_documents:
+        if not expected.required_keywords or cls._answer_relevance(result, expected) != 1:
             return 0.0
-
+        if expected.requires_rag:
+            if not expected.required_document or not any(
+                source.get("document") == expected.required_document
+                for source in result.retrieved_documents
+            ):
+                return 0.0
+        if expected.requires_memory:
+            if not expected.required_memory_id or not any(
+                memory.get("memory_id") == expected.required_memory_id
+                for memory in result.retrieved_memories
+            ):
+                return 0.0
         return 1.0
 
     @staticmethod
@@ -342,6 +348,7 @@ class AgentEvaluator:
                 average_groundedness=0.0,
             )
 
+        evidence_cases = [e for e in evaluations if e.evidence_required]
         successful = sum(
             evaluation.passed
             for evaluation in evaluations
@@ -385,10 +392,7 @@ class AgentEvaluator:
                 / total
             ),
             average_groundedness=(
-                sum(
-                    e.groundedness
-                    for e in evaluations
-                )
-                / total
+                sum(e.groundedness for e in evidence_cases) / len(evidence_cases)
+                if evidence_cases else 0.0
             ),
         )

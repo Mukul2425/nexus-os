@@ -106,3 +106,4 @@ chroma_data/
 htmlcov/
 evaluation/embedding_cache.json
 backend/evaluation/embedding_cache.json
+backend/evaluation/agent/live-report.json

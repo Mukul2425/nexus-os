@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 from typing import Callable
@@ -92,6 +91,8 @@ class AgentEvaluationRunner:
                                 [],
                             )
                         ),
+                        required_document=raw["expected"].get("required_document"),
+                        required_memory_id=raw["expected"].get("required_memory_id"),
                         min_tool_calls=raw["expected"].get(
                             "min_tool_calls",
                             0,
@@ -162,41 +163,3 @@ class AgentEvaluationRunner:
             tasks=tasks,
             results=results,
         )
-
-    
-    
-
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Run Nexus OS agent evaluation.",
-    )
-
-    parser.add_argument(
-        "--tasks",
-        default="evaluation/agent/tasks.json",
-        help="Path to the agent evaluation dataset.",
-    )
-
-    parser.add_argument(
-        "--output",
-        default="evaluation/agent/report.json",
-        help="Path for the generated evaluation report.",
-    )
-
-    return parser
-
-
-def main() -> None:
-    parser = build_parser()
-    args = parser.parse_args()
-
-    raise RuntimeError(
-        "The CLI runner requires an application-specific "
-        "AgentService adapter. Use AgentEvaluationRunner "
-        "from Python and provide an execute(task) callback."
-    )
-
-
-if __name__ == "__main__":
-    main()

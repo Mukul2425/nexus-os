@@ -1,17 +1,37 @@
 from __future__ import annotations
 
+import argparse
 import json
+import os
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
-from evaluation.agent.app_runner import execute_agent_task
 from evaluation.agent.evaluator import AgentEvaluator
 from evaluation.agent.runner import AgentEvaluationRunner, EvaluationInfrastructureError
 
 
 def main() -> None:
-    tasks_path = Path("evaluation/agent/tasks.json")
-    output_path = Path("evaluation/agent/report.json")
+    parser = argparse.ArgumentParser(description="Evaluate Nexus against live Gemini.")
+    parser.add_argument("--live", required=True, action="store_true",
+                        help="Allow provider calls with the synthetic evaluation dataset.")
+    parser.add_argument("--output", type=Path, default=Path("evaluation/agent/live-report.json"))
+    args = parser.parse_args()
+    with TemporaryDirectory(prefix="nexus-eval-") as folder:
+        # Set paths before importing any application stores. Run in a fresh process.
+        os.environ.update(
+            ENVIRONMENT="evaluation",
+            DATABASE_URL="sqlite://",
+            CHROMA_PATH=str(Path(folder) / "chroma"),
+            ANONYMIZED_TELEMETRY="false",
+        )
+        run_live(args.output)
 
+
+def run_live(output_path: Path) -> None:
+    from evaluation.agent.app_runner import execute_agent_task, seed_workspace
+
+    seed_workspace()
+    tasks_path = Path(__file__).with_name("tasks.json")
     tasks = AgentEvaluationRunner.load_tasks(
         tasks_path
     )
@@ -24,8 +44,7 @@ def main() -> None:
     try:
         report = runner.run(tasks)
     except EvaluationInfrastructureError as exc:
-        print(f"\nEvaluation stopped: {exc}")
-        return
+        raise SystemExit(str(exc)) from exc
 
     output_path.parent.mkdir(
         parents=True,
@@ -77,12 +96,15 @@ def main() -> None:
         f"Answer relevance:      {metrics.average_answer_relevance:.2%}"
     )
     print(
-        f"Groundedness:          {metrics.average_groundedness:.2%}"
+        f"Evidence check:        {metrics.average_groundedness:.2%}"
     )
 
     print(
         f"\nReport written to: {output_path}"
     )
+
+    if metrics.successful_tasks != metrics.total_tasks:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
