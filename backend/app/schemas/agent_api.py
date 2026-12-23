@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.schemas.agent import (
     AgentStatus,
-    AgentStep,
+    AgentActionType,
 )
 
 
@@ -24,6 +24,12 @@ class AgentRunRequest(BaseModel):
     )
 
 
+class StepSummary(BaseModel):
+    step_number: int
+    action: AgentActionType
+    success: bool
+
+
 class AgentRunResponse(BaseModel):
     """
     Public HTTP response for an agent execution.
@@ -39,7 +45,7 @@ class AgentRunResponse(BaseModel):
 
     response: str | None = None
 
-    steps: list[AgentStep] = Field(
+    steps: list[StepSummary] = Field(
         default_factory=list,
     )
 

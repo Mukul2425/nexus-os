@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
@@ -13,7 +15,8 @@ async def nexus_exception_handler(
 
     request_id = get_request_id()
 
-    logger.error(
+    logger.log(
+        logging.ERROR if exc.status_code >= 500 else logging.WARNING,
         "application_error "
         "request_id=%s "
         "code=%s "
@@ -25,6 +28,7 @@ async def nexus_exception_handler(
 
     return JSONResponse(
         status_code=exc.status_code,
+        headers={"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None,
         content={
             "error": {
                 "code": exc.code,

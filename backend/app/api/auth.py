@@ -6,7 +6,7 @@ from threading import Lock
 from typing import Annotated
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -95,7 +95,7 @@ def login(credentials: Credentials, db: Database, response: Response):
     try:
         hasher.verify(user.password_hash if user else _dummy_hash,
                       credentials.password.get_secret_value())
-    except VerifyMismatchError:
+    except (InvalidHashError, VerificationError):
         raise NexusException("INVALID_LOGIN", "Invalid username or password.", 401) from None
     if not user:
         raise NexusException("INVALID_LOGIN", "Invalid username or password.", 401)
