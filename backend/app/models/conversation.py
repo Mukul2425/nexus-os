@@ -1,3 +1,4 @@
+from sqlalchemy import ForeignKey
 import uuid
 from datetime import datetime
 
@@ -13,6 +14,8 @@ class Conversation(Base):
 
     __tablename__ = "conversations"
 
+    # Only pre-v1.1 rows may remain unassigned.
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id"), index=True)
     id: Mapped[str] = mapped_column(
         primary_key=True,
         default=lambda: str(uuid.uuid4()),
