@@ -1,14 +1,16 @@
 # Nexus OS
 
-Nexus is a FastAPI backend for conversational AI, versioned document retrieval, private project memories and bounded agent tasks. Run the current pilot on localhost with a single server process.
+Nexus OS helps you check a roadmap against a project snapshot. Inspect the lines behind a finding, record your assessment and export next steps as Markdown. Each private project also has streaming chat, versioned documents, memories and bounded agent tasks.
 
-## v1.1.0 | API, identity and private projects
+[Release notes and test results](docs/V1.2.0.md) · [Product plan](docs/PRODUCT_PLAN.md) · [API and identity](docs/V1.1.0.md) · [Reliability baseline](docs/V1.0.1.md)
 
-Read the [batch results, API guide and migration notes](docs/V1.1.0.md), [v1.0.1 baseline](docs/V1.0.1.md) and [product plan](docs/PRODUCT_PLAN.md).
+![Nexus OS project overview](docs/screenshots/overview.png)
 
-### Run the offline suite
+## Run v1.2.0 locally
 
-Use Python 3.14 from the repository root. No Gemini key is needed for tests.
+Use Python 3.14 and Node.js 24. Start each terminal in the repository root. The pilot uses one API process and one Next.js process on loopback.
+
+### Terminal 1 · API
 
 ```bash
 cd backend
@@ -16,22 +18,37 @@ python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pip check
-python -m pytest -q
 ```
 
-### Start a fresh local workspace
+If `backend/.env` is absent, copy `backend/.env.example` to it. Set `GEMINI_API_KEY` in the backend only. Indexing and generation send data to Gemini and may consume quota. Use material you have permission to share.
 
-From the backend directory, copy `.env.example` to `.env` only if needed and set `GEMINI_API_KEY`. Model requests and document indexing can consume provider quota. To retain an existing database, follow the [upgrade and recovery procedure](docs/V1.1.0.md#local-upgrade-and-recovery) before changing storage. The example below uses separate v1.1 paths.
+The following paths start a separate workspace. Keep both settings on every restart. To upgrade an existing workspace, first follow the [backup and migration notes](docs/V1.2.0.md#storage-and-recovery).
 
 ```bash
-export DATABASE_URL=sqlite:///./nexus-v110.db
-export CHROMA_PATH=./chroma_v110
+export DATABASE_URL=sqlite:///./nexus-v120.db
+export CHROMA_PATH=./chroma_v120
 python -m alembic upgrade head
 python -m alembic check
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Keep the same storage settings across restarts. In the [interactive API docs](http://127.0.0.1:8000/docs), register and log in under `/api/v1/auth`. Use **Authorize** with the returned access token, then create a project and a conversation. All workspace routes now begin with `/api/v1/projects/{project_id}`. See the [API contract](docs/V1.1.0.md#api-contract) for the full flow.
+### Terminal 2 · Web workspace
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm start
+```
+
+Open [Nexus OS](http://127.0.0.1:3000) and select **Create account**. Use a 3–64 character username with ASCII letters, numbers, periods, hyphens or underscores and a password of 15–256 characters.
+
+1. Choose **New project**, name it and select **Create project**.
+2. Open **New review** and select **Load Nexus example**. This indexes a roadmap and code excerpts from v1.1.0. You can also upload two UTF-8 Markdown or text files under **Documents**.
+3. Check the selected lines, choose optional project memories and click **Run review**.
+4. Inspect **Snapshot evidence**, add a correction or accept a next step, then reload the page. Open **Reviews** to revisit the saved result and **Export Markdown** to download it.
+
+The pilot reviews uploaded snapshots. Live GitHub access and hosted deployment are planned for v1.3. See the [interactive API](http://127.0.0.1:8000/docs) and [test instructions](docs/V1.2.0.md#verification).
 
 ---
 

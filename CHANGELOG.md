@@ -1,3 +1,10 @@
+## v1.2.0 — Local web workspace and project reviews
+
+- Added a Next.js workspace for private projects, streaming chat, versioned sources, memories and agent tasks.
+- Added saved roadmap reviews with snapshot evidence, feedback and Markdown export.
+- Added a Chromium workflow and a separate live Gemini example.
+- Apply revisions 120 and 121 before starting the API. See the [batch results and migration notes](docs/V1.2.0.md).
+
 ## v1.1.0 — API, identity and private projects
 
 - Added Alembic migrations, local accounts, expiring bearer sessions and private projects.
