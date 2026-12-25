@@ -17,7 +17,13 @@ type Finding = {
   milestone: string;
   status: string;
   reason: string;
-  evidence: { line: number; text: string }[];
+  evidence: {
+    line: number;
+    text: string;
+    path?: string;
+    source_line?: number;
+    url?: string;
+  }[];
   next_step: string;
   acceptance: string;
   decision: string;
@@ -27,7 +33,13 @@ type Report = Summary & {
   report: {
     findings: Finding[];
     roadmap: Doc;
-    snapshot: Doc;
+    snapshot: {
+      name: string;
+      version?: number;
+      sha?: string;
+      branch?: string;
+      paths?: string[];
+    };
     decisions: string[];
   };
 };
@@ -37,12 +49,19 @@ function download(item: Report) {
   const markdown = [
     "# Project review",
     item.created_at,
-    `Roadmap: ${roadmap.name} v${roadmap.version} · Snapshot: ${snapshot.name} v${snapshot.version}`,
+    `Roadmap: ${roadmap.name} v${roadmap.version}`,
+    snapshot.sha
+      ? `GitHub: ${snapshot.name} · ${snapshot.branch} @ ${snapshot.sha}\n\nSelected files: ${snapshot.paths?.join(", ")}`
+      : `Snapshot: ${snapshot.name} v${snapshot.version}`,
     ...decisions.map((m) => "Decision: " + m),
     ...findings.flatMap((f) => [
       `## L${f.line} · ${f.milestone} (${f.status})`,
       f.reason,
-      ...f.evidence.map((e) => `> Snapshot L${e.line}: ${e.text}`),
+      ...f.evidence.map((e) =>
+        e.url
+          ? `[${e.path} L${e.source_line}](${e.url})\n\n> ${e.text}`
+          : `> Snapshot L${e.line}: ${e.text}`,
+      ),
       `Next step (${f.decision}): ${f.next_step}`,
       "Acceptance: " + f.acceptance,
       f.note && "Correction: " + f.note,
@@ -91,7 +110,22 @@ function Row({
           </summary>
           {row.evidence.map((e, i) => (
             <pre key={i}>
-              L{e.line} {e.text}
+              {e.url ? (
+                <>
+                  <a
+                    className="revision"
+                    href={e.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {e.path} · L{e.source_line}
+                  </a>
+                  {"\n"}
+                </>
+              ) : (
+                `L${e.line} `
+              )}
+              {e.text}
             </pre>
           ))}
         </details>
@@ -140,7 +174,15 @@ function Row({
   );
 }
 
-export default function Reviews({ root, id, go }: SectionProps) {
+type ReviewProps = Pick<SectionProps, "root" | "id" | "go"> & {
+  selection?: {
+    repository: string;
+    branch: string;
+    sha: string;
+    paths: string[];
+  };
+};
+export default function Reviews({ root, id, go, selection }: ReviewProps) {
   const url = root + "reviews",
     action = useAction();
   const history = useData<Summary[]>(url);
@@ -164,14 +206,19 @@ export default function Reviews({ root, id, go }: SectionProps) {
     memories.error ||
     saved.error;
   async function run() {
-    const report = await api<Report>(url, "POST", {
-      roadmap_id: plan,
-      roadmap_version: roadmap?.version,
-      snapshot_id: code,
-      snapshot_version: snapshot?.version,
-      lines,
-      memory_ids: chosen,
-    });
+    const report = await api<Report>(
+      selection ? root + "repository/reviews" : url,
+      "POST",
+      {
+        roadmap_id: plan,
+        roadmap_version: roadmap?.version,
+        ...(selection
+          ? { selection }
+          : { snapshot_id: code, snapshot_version: snapshot?.version }),
+        lines,
+        memory_ids: chosen,
+      },
+    );
     go("reviews", report.id);
   }
   async function sample() {
@@ -200,17 +247,19 @@ export default function Reviews({ root, id, go }: SectionProps) {
   ));
   return (
     <div className="stack">
-      <header className="row between wrap">
-        <h1>Project reviews</h1>
-        {id ? (
-          <button onClick={() => go("reviews")}>All reviews</button>
-        ) : (
-          <button className="primary" onClick={() => go("reviews", "new")}>
-            <Plus />
-            New review
-          </button>
-        )}
-      </header>
+      {!selection && (
+        <header className="row between wrap">
+          <h1>Project reviews</h1>
+          {id ? (
+            <button onClick={() => go("reviews")}>All reviews</button>
+          ) : (
+            <button className="primary" onClick={() => go("reviews", "new")}>
+              <Plus />
+              New review
+            </button>
+          )}
+        </header>
+      )}
       {issue && (
         <p role="alert" className="error">
           {issue}
@@ -219,8 +268,11 @@ export default function Reviews({ root, id, go }: SectionProps) {
       {!id ? (
         <>
           <p>
-            Compare a roadmap with an implementation snapshot and turn findings
-            into a sprint plan.
+            Compare a roadmap with an uploaded snapshot or{" "}
+            <button className="plain" onClick={() => go("repository")}>
+              review a GitHub branch
+            </button>
+            .
           </p>
           <section className="panel">
             {!history.data ? (
@@ -253,28 +305,46 @@ export default function Reviews({ root, id, go }: SectionProps) {
             action.run(run);
           }}
         >
-          <div className="row between wrap">
-            <h2>Select evidence</h2>
-            <button
-              type="button"
-              disabled={action.busy}
-              onClick={() => action.run(sample)}
-            >
-              Load Nexus example
-            </button>
-          </div>
-          <p>
-            Use two{" "}
-            <button
-              className="inline"
-              type="button"
-              onClick={() => go("documents")}
-            >
-              uploaded documents
-            </button>{" "}
-            or add the example roadmap and code excerpts from Nexus v1.1.0.
-            Loading the example indexes both files in this project.
-          </p>
+          {selection ? (
+            <>
+              <h2>Review against a roadmap</h2>
+              <p>
+                Gemini will receive the selected source files, roadmap lines and
+                optional memories. Saved reports retain excerpts after you
+                disconnect.
+              </p>
+              {!docs.data?.length && (
+                <button type="button" onClick={() => go("documents")}>
+                  Upload a roadmap in Documents
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="row between wrap">
+                <h2>Select evidence</h2>
+                <button
+                  type="button"
+                  disabled={action.busy}
+                  onClick={() => action.run(sample)}
+                >
+                  Load Nexus example
+                </button>
+              </div>
+              <p>
+                Use two{" "}
+                <button
+                  className="inline"
+                  type="button"
+                  onClick={() => go("documents")}
+                >
+                  uploaded documents
+                </button>{" "}
+                or add the example roadmap and code excerpts from Nexus v1.1.0.
+                Loading the example indexes both files in this project.
+              </p>
+            </>
+          )}
           <label>
             Roadmap
             <select
@@ -288,13 +358,15 @@ export default function Reviews({ root, id, go }: SectionProps) {
               {options}
             </select>
           </label>
-          <label>
-            Implementation snapshot
-            <select value={code} onChange={(e) => setCode(e.target.value)}>
-              <option value="">Choose a different document</option>
-              {options}
-            </select>
-          </label>
+          {!selection && (
+            <label>
+              Implementation snapshot
+              <select value={code} onChange={(e) => setCode(e.target.value)}>
+                <option value="">Choose a different document</option>
+                {options}
+              </select>
+            </label>
+          )}
           {text.data && (
             <fieldset>
               <legend>Roadmap lines · {lines.length}/8</legend>
@@ -357,9 +429,9 @@ export default function Reviews({ root, id, go }: SectionProps) {
             disabled={
               action.busy ||
               !text.data ||
-              !snapshot ||
+              (!selection && !snapshot) ||
               !lines.length ||
-              plan === code
+              (!selection && plan === code)
             }
           >
             {action.busy ? "Processing sources…" : "Run review"}
@@ -379,7 +451,26 @@ export default function Reviews({ root, id, go }: SectionProps) {
               </button>
             </div>
             <p>
-              Compared with {report.snapshot.name} v{report.snapshot.version} ·{" "}
+              {report.snapshot.sha ? (
+                <>
+                  <strong>
+                    {report.snapshot.name} · {report.snapshot.branch}
+                  </strong>{" "}
+                  <a
+                    className="revision"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={`https://github.com/${report.snapshot.name}/commit/${report.snapshot.sha}`}
+                  >
+                    {report.snapshot.sha.slice(0, 12)}
+                  </a>
+                  <br />
+                  Files reviewed · {report.snapshot.paths?.join(", ")}
+                  <br />
+                </>
+              ) : (
+                `Compared with ${report.snapshot.name} v${report.snapshot.version} · `
+              )}
               {when(saved.data.created_at)}
             </p>
             <small>

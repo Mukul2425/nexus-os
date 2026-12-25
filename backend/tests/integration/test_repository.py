@@ -105,3 +105,26 @@ def test_mcp_read_only_and_bounded():
                 await _call(link, "read_files", {"selection":dict(PIN, paths=paths)})
     with patch.object(github, "read", side_effect=remote):
         anyio.run(check)
+
+
+def test_repository_review_retains_original_line_after_disconnect(client):
+    import json
+    attach(client)
+    doc = client.post("documents", files={"document": ("plan.md", b"Build demo")}).json()
+    body = dict(roadmap_id=doc["document_id"], roadmap_version=1, lines=[1],
+                selection=dict(PIN, paths=[ROW["path"]]))
+    with patch.object(github, "read", side_effect=remote), patch("app.api.repository.create_llm_provider") as make:
+        model = make.return_value
+        model.generate.return_value = json.dumps({"findings": [dict(
+            line=1, status="partial", evidence=[1], reason="Source", next_step="Check", acceptance="Pass")]})
+        result = client.post("repository/reviews", json=body)
+        assert result.status_code == 201, result.text
+        assert TOKEN not in str(model.generate.call_args) and TOKEN not in result.text
+        client.delete("repository")
+        assert client.post("repository/reviews", json=body).status_code == 403
+        assert model.generate.call_count == 1
+        saved = client.get("reviews/" + result.json()["id"]).json()["report"]
+        assert saved["snapshot"]["sha"] == SHA and saved["snapshot"]["branch"] == "work/one"
+        evidence = saved["findings"][0]["evidence"][0]
+        assert evidence["url"] == f"https://github.com/team/demo/blob/{SHA}/src/demo.py#L1"
+        assert evidence["text"] == "test"

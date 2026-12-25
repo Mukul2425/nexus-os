@@ -6,6 +6,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { api, useAction, useData, type SectionProps } from "./api";
+import Reviews from "./reviews";
 import { Loading } from "./ui";
 
 type Link = {
@@ -291,6 +292,9 @@ function Browser({ root, link, go }: SectionProps & { link: Link }) {
             </button>
           ))}
         </section>
+      )}
+      {pin && paths.length > 0 && (
+        <Reviews root={root} go={go} id="new" selection={{ ...pin, paths }} />
       )}
     </>
   );

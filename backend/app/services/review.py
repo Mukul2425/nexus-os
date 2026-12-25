@@ -1,5 +1,6 @@
 import json
 import re
+from urllib.parse import quote
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -14,13 +15,16 @@ from app.services.memory.service import MemoryService
 from app.services.rag.service import get_version, require_document
 
 
-class ReviewRequest(BaseModel):
+class RoadmapScope(BaseModel):
     roadmap_id: str
     roadmap_version: int
-    snapshot_id: str
-    snapshot_version: int
     lines: list[int] = Field(min_length=1, max_length=8)
     memory_ids: list[str] = Field(default_factory=list, max_length=5)
+
+
+class ReviewRequest(RoadmapScope):
+    snapshot_id: str
+    snapshot_version: int
 
 
 class Finding(BaseModel):
@@ -50,8 +54,10 @@ and omitted features never establish absence. Use unknown and [] if uncertain. N
 from source code. Factor the selected decisions into next steps. Do not cite blank lines."""
 
 
-def build_report(db: Session, data: ReviewRequest, provider: LLMProvider) -> Review:
-    if data.roadmap_id == data.snapshot_id or len(set(data.lines)) != len(data.lines):
+def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
+                 revision=None, files: dict[str, str] | None = None) -> Review:
+    if (isinstance(data, ReviewRequest) and data.roadmap_id == data.snapshot_id
+            or len(set(data.lines)) != len(data.lines)):
         raise NexusException("INVALID_SCOPE", "Select distinct documents and milestones.", 422)
 
     def source(doc_id, version):
@@ -64,12 +70,32 @@ def build_report(db: Session, data: ReviewRequest, provider: LLMProvider) -> Rev
         }
 
     roadmap, plan = source(data.roadmap_id, data.roadmap_version)
-    snapshot, code = source(data.snapshot_id, data.snapshot_version)
+    locations = {}
+    if isinstance(data, ReviewRequest):
+        snapshot, code = source(data.snapshot_id, data.snapshot_version)
+    else:
+        snapshot = {**revision, "name": revision["repository"], "paths": list(files)}
+        code = {}
+        for path, content in files.items():
+            for line_no, text in enumerate(content.split("\n"), 1):
+                if text.strip():
+                    index = len(code) + 1
+                    code[index] = text.rstrip("\r")
+                    locations[index] = {
+                        "path": path, "source_line": line_no,
+                        "url": (f"https://github.com/{revision['repository']}/blob/"
+                                f"{revision['sha']}/{quote(path)}#L{line_no}"),
+                    }
+        if not code:
+            raise NexusException("EMPTY_SNAPSHOT", "Select files with nonempty source lines.", 422)
     if not all(i in plan for i in data.lines):
         raise NexusException("INVALID_LINE", "Select nonempty roadmap lines.", 422)
     decisions = [MemoryService(db).get(mid).content for mid in data.memory_ids]
-    payload = json.dumps({"roadmap": {i: plan[i] for i in data.lines},
-                          "snapshot": code, "decisions": decisions}, ensure_ascii=False)
+    inputs = {"roadmap": {i: plan[i] for i in data.lines}, "snapshot": code, "decisions": decisions}
+    if locations:
+        inputs["file_starts"] = {n: loc["path"] for n, loc in locations.items()
+                                 if n == 1 or loc["path"] != locations[n-1]["path"]}
+    payload = json.dumps(inputs, ensure_ascii=False)
     if len(payload) > 48000:
         raise NexusException("REVIEW_TOO_LARGE", "Use a shorter snapshot or fewer items (48k input limit).", 413)
     # Keep the provider grammar small. Project-specific line numbers and
@@ -110,13 +136,13 @@ def build_report(db: Session, data: ReviewRequest, provider: LLMProvider) -> Rev
                 cited = {}
             rows.append({
                 **finding.model_dump(), "milestone": plan[finding.line],
-                "evidence": [{"line": n, "text": line} for n, line in cited.items()],
+                "evidence": [{"line": n, "text": line, **locations.get(n, {})} for n, line in cited.items()],
                 "decision": "pending", "note": "",
             })
     except (KeyError, ValueError) as exc:
         logger.warning("invalid_review validation=%s", str(exc) if type(exc) is ValueError else type(exc).__name__)
         raise NexusException("INVALID_REVIEW", "The review had missing or invalid evidence. Retry.", 502) from exc
-    review = Review(project_id=db.info["project_id"], title=roadmap["name"], report={
+    review = Review(project_id=db.info["project_id"], title=(snapshot["name"] + " · " + revision["branch"])[:255] if revision else roadmap["name"], report={
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })
     db.add(review)

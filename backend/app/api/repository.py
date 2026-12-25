@@ -4,6 +4,10 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from app.api.auth import Identity
 from app.api.projects import OwnedProject
 from app.services import github, repository_mcp
+from app.api.auth import Database
+from app.api.reviews import Result
+from app.services.llm.factory import create_llm_provider
+from app.services.review import RoadmapScope, build_report
 
 router = APIRouter(prefix="/repository", tags=["GitHub"])
 
@@ -38,3 +42,15 @@ def list_branches(identity: Identity, project: OwnedProject):
 @router.post("/tree")
 def list_files(data: repository_mcp.Pin, identity: Identity, project: OwnedProject):
     return repository_mcp.call(identity, project, "list_files", pin=data.model_dump())
+
+
+class RepositoryReview(RoadmapScope):
+    selection: repository_mcp.Selection
+
+
+@router.post("/reviews", response_model=Result, status_code=201)
+def review(data: RepositoryReview, identity: Identity, project: OwnedProject, db: Database):
+    selection = data.selection
+    sources = repository_mcp.call(identity, project, "read_files", selection=selection.model_dump())
+    return build_report(db, data, create_llm_provider(),
+                        revision=selection.model_dump(exclude={"paths"}), files=sources)
