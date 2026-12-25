@@ -115,8 +115,8 @@ export default function Repository(props: SectionProps) {
           </label>
           <small>
             For private code, grant Contents read access to just this
-            repository. Nexus keeps the token in server memory for up to one
-            hour. Disconnect or sign out to remove it.
+            repository. Nexus uses the token for up to one hour and stores it
+            only in server memory. Disconnect or sign out to remove it.
           </small>
           <button className="primary" disabled={action.busy}>
             <GitBranch />
@@ -253,7 +253,10 @@ function Browser({ root, link, go }: SectionProps & { link: Link }) {
             onChange={(e) => filter(e.target.value)}
           />
           <fieldset>
-            <legend>{visible.length} eligible files</legend>
+            <legend>
+              {visible.length} eligible{" "}
+              {visible.length === 1 ? "file" : "files"}
+            </legend>
             <div>
               {visible.slice(0, 300).map((r) => (
                 <label key={r.path}>

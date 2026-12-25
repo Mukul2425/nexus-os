@@ -221,6 +221,20 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
     );
     go("reviews", report.id);
   }
+  const [upload, setUpload] = useState<File>();
+  async function addRoadmap(file: File) {
+    const data = new FormData();
+    data.set("document", file);
+    const result = await api<{ document_id: string }>(
+      root + "documents",
+      "POST",
+      data,
+    );
+    setPlan(result.document_id);
+    select([]);
+    setUpload(undefined);
+    docs.reload();
+  }
   async function sample() {
     const names = ["example-roadmap.md", "example-snapshot.txt"];
     const ids = [];
@@ -313,11 +327,33 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
                 optional memories. Saved reports retain excerpts after you
                 disconnect.
               </p>
-              {!docs.data?.length && (
-                <button type="button" onClick={() => go("documents")}>
-                  Upload a roadmap in Documents
-                </button>
-              )}
+              <details open={docs.data?.length === 0}>
+                <summary>Upload a roadmap here</summary>
+                <div className="stack">
+                  <label>
+                    Roadmap file
+                    <input
+                      key={plan}
+                      type="file"
+                      accept=".md,.txt"
+                      onChange={(e) => setUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                  <small>
+                    Uploading indexes the full document with Gemini and uses API
+                    quota.
+                  </small>
+                  <button
+                    type="button"
+                    disabled={!upload || action.busy}
+                    onClick={() =>
+                      upload && action.run(() => addRoadmap(upload))
+                    }
+                  >
+                    Upload roadmap
+                  </button>
+                </div>
+              </details>
             </>
           ) : (
             <>

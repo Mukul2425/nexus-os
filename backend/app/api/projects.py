@@ -70,5 +70,7 @@ def remove_empty_project(project: OwnedProject, db: Database):
     for model in (Conversation, Document, Memory, Review):
         if db.scalar(select(model.id).where(model.project_id == project.id).limit(1)):
             raise NexusException("PROJECT_NOT_EMPTY", "Remove project contents before deletion.", 409)
+    from app.services.github import forget_project
+    forget_project(project.id)
     db.delete(project)
     db.commit()

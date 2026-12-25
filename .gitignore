@@ -109,3 +109,6 @@ backend/evaluation/embedding_cache.json
 backend/evaluation/agent/live-report.json
 backend/chroma_v110/
 backend/chroma_v120/
+backend/workspace_v130/
+backend/chroma_v130/
+private-backups/

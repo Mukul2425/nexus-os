@@ -28,10 +28,18 @@ _links: dict[tuple[str, str], Connection] = {}
 _lock = Lock()
 
 
-def forget(session: str, project: str | None = None):
+def forget(session: str, project: str | None = None, *, expected: Connection | None = None):
     with _lock:
         for key in list(_links):
             if key[0] == session and (project is None or key[1] == project):
+                if expected is None or _links[key] is expected:
+                    del _links[key]
+
+
+def forget_project(project: str):
+    with _lock:
+        for key in list(_links):
+            if key[1] == project:
                 del _links[key]
 
 

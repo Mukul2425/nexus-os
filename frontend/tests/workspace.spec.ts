@@ -167,11 +167,10 @@ test("mobile navigation and project review layout", async ({ page }, info) => {
   );
   await page.screenshot({ path: info.outputPath("report.png") });
 });
-test("choose a GitHub revision and disconnect", async ({ page }) => {
+test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await register(page, "maintainer");
   await createProject(page, "Demo");
-  await nav(page, "Documents");
-  await upload(page, "roadmap.md", "Implement demo");
+
   await nav(page, "GitHub");
   await page.getByLabel("Owner and repository").fill("team/demo");
   await page.getByRole("button", { name: "Connect repository" }).click();
@@ -179,13 +178,27 @@ test("choose a GitHub revision and disconnect", async ({ page }) => {
   await page.getByRole("button", { name: "Browse files" }).click();
   await page.getByLabel("src/demo.py").check();
   await expect(page.getByText(/1\/6 files/)).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("github.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
   await page
-    .getByRole("combobox", { name: "Roadmap" })
-    .selectOption({ index: 1 });
+    .getByLabel("Roadmap file")
+    .setInputFiles({
+      name: "plan.md",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Implement demo"),
+    });
+  await page.getByRole("button", { name: "Upload roadmap" }).click();
   await page.getByLabel("Implement demo").check();
   await page.getByRole("button", { name: "Run review" }).click();
   await expect(page.getByText(/team\/demo · develop/)).toBeVisible();
   const report = page.url();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await nav(page, "GitHub");
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByLabel("Owner and repository")).toBeVisible();
@@ -196,6 +209,14 @@ test("choose a GitHub revision and disconnect", async ({ page }) => {
     page.getByRole("link", { name: "src/demo.py · L1" }),
   ).toHaveAttribute(
     "href",
+    "https://github.com/team/demo/blob/" + "a".repeat(40) + "/src/demo.py#L1",
+  );
+  const event = page.waitForEvent("download");
+  await page.getByText("Export Markdown").click();
+  const markdown = await (await event).createReadStream();
+  let result = "";
+  for await (const chunk of markdown) result += chunk.toString();
+  expect(result).toContain(
     "https://github.com/team/demo/blob/" + "a".repeat(40) + "/src/demo.py#L1",
   );
 });
