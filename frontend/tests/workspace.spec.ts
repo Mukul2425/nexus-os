@@ -201,6 +201,14 @@ test("choose a GitHub revision and disconnect", async ({ page }) => {
 });
 test("session bridge rejects foreign requests", async ({ request }) => {
   expect((await request.get("/api/projects")).status()).toBe(403);
+  expect(
+    (
+      await request.post("/api/projects", {
+        headers: { "X-Nexus-Client": "workspace" },
+        data: "x".repeat(1200001),
+      })
+    ).status(),
+  ).toBe(413);
   for (const origin of [
     "https://elsewhere.invalid",
     "null",

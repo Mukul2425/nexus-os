@@ -48,6 +48,7 @@ export default function Home() {
     try {
       if (signup) {
         await api("auth/register", "POST", data);
+        delete data.invite;
         register(false);
       }
       await api("auth/login", "POST", data);
@@ -114,7 +115,20 @@ export default function Home() {
               </button>
             </div>
           </label>
-          {signup && <small>Use 15–256 characters for your password.</small>}
+          {signup && (
+            <>
+              <small>Use 15–256 characters for your password.</small>
+              <label>
+                Beta invitation (if required)
+                <input
+                  type="password"
+                  name="invite"
+                  autoComplete="off"
+                  placeholder="Invitation code"
+                />
+              </label>
+            </>
+          )}
           {error && (
             <div role="alert" className="error">
               {error}

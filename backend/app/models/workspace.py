@@ -79,3 +79,11 @@ class AgentRun(Created, Base):
     response: Mapped[str | None] = mapped_column(Text)
     step_count: Mapped[int]
     tool_call_count: Mapped[int]
+
+
+class UsageWindow(Base):
+    __tablename__ = "usage_windows"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    hour: Mapped[int]
+    used: Mapped[int]
