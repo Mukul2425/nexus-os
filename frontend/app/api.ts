@@ -47,7 +47,7 @@ export async function api<T>(
   const r = await request(path, method, data, signal);
   return r.status === 204 ? (undefined as T) : await r.json();
 }
-export function useData<T>(path: string | null) {
+export function useData<T>(path: string | null, refreshKey?: string) {
   const [state, set] = useState<{ path: string; data?: T; error?: string }>();
   const [version, refresh] = useState(0);
   useEffect(() => {
@@ -61,7 +61,7 @@ export function useData<T>(path: string | null) {
         if (!c.signal.aborted) set({ path, error: e.message });
       });
     return () => c.abort();
-  }, [path, version]);
+  }, [path, version, refreshKey]);
   return {
     ...(state?.path === path ? state : {}),
     reload: () => refresh((v) => v + 1),
@@ -98,6 +98,7 @@ export type Entry = {
   sources?: Citation[];
 };
 export type SectionProps = {
+  draft: (item: import("./continuity").Action) => void;
   root: string;
   id: string;
   go: (tab: string, id?: string) => void;

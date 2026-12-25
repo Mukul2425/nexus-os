@@ -181,7 +181,7 @@ function Row({
   );
 }
 
-type ReviewProps = Pick<SectionProps, "root" | "id" | "go"> & {
+type ReviewProps = Pick<SectionProps, "root" | "id" | "go" | "draft"> & {
   selection?: {
     repository: string;
     branch: string;
@@ -189,7 +189,13 @@ type ReviewProps = Pick<SectionProps, "root" | "id" | "go"> & {
     paths: string[];
   };
 };
-export default function Reviews({ root, id, go, selection }: ReviewProps) {
+export default function Reviews({
+  root,
+  id,
+  go,
+  draft,
+  selection,
+}: ReviewProps) {
   const url = root + "reviews",
     action = useAction();
   const history = useData<Summary[]>(url);
@@ -563,7 +569,15 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
               <p key={i}>Memory · {m}</p>
             ))}
           </section>
-          <Comparison root={root} id={id} go={go} />
+          <Comparison
+            root={root}
+            id={id}
+            go={go}
+            draft={draft}
+            feedback={JSON.stringify(
+              report.findings.map((f) => [f.decision, f.note]),
+            )}
+          />
           <Discussion url={url + "/" + id} />
           {report.findings.map((f) => (
             <Row

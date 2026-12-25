@@ -19,9 +19,10 @@ export default function Tasks({
   threads,
   go,
   refresh,
-}: SectionProps) {
+  initial,
+}: SectionProps & { initial: string }) {
   const action = useAction();
-  const [task, write] = useState("");
+  const [task, write] = useState(initial);
   const [steps, trace] = useState<{ action: string; success: boolean }[]>([]);
   const [selected, pick] = useState("");
   const runs = useData<Run[]>(
