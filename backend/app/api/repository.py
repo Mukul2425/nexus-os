@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from app.api.auth import Identity
 from app.api.projects import OwnedProject
-from app.services import github
+from app.services import github, repository_mcp
 
 router = APIRouter(prefix="/repository", tags=["GitHub"])
 
@@ -28,3 +28,13 @@ def current(identity: Identity, project: OwnedProject):
 @router.delete("", status_code=204)
 def disconnect(identity: Identity, project: OwnedProject):
     github.forget(identity.digest, project.id)
+
+
+@router.get("/branches")
+def list_branches(identity: Identity, project: OwnedProject):
+    return repository_mcp.call(identity, project, "list_branches")
+
+
+@router.post("/tree")
+def list_files(data: repository_mcp.Pin, identity: Identity, project: OwnedProject):
+    return repository_mcp.call(identity, project, "list_files", pin=data.model_dump())

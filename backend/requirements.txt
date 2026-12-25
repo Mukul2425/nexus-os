@@ -98,3 +98,8 @@ argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 Mako==1.4.3
 MarkupSafe==3.0.4
+
+mcp==1.30.0
+httpx-sse==0.4.3
+PyJWT==2.15.1
+sse-starlette==4.0.1
