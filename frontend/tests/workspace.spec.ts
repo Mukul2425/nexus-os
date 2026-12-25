@@ -167,6 +167,19 @@ test("mobile navigation and project review layout", async ({ page }, info) => {
   );
   await page.screenshot({ path: info.outputPath("report.png") });
 });
+test("choose a GitHub revision and disconnect", async ({ page }) => {
+  await register(page, "maintainer");
+  await createProject(page, "Demo");
+  await nav(page, "GitHub");
+  await page.getByLabel("Owner and repository").fill("team/demo");
+  await page.getByRole("button", { name: "Connect repository" }).click();
+  await page.getByRole("combobox", { name: "Branch" }).selectOption("develop");
+  await page.getByRole("button", { name: "Browse files" }).click();
+  await page.getByLabel("src/demo.py").check();
+  await expect(page.getByText(/1\/6 files/)).toBeVisible();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByLabel("Owner and repository")).toBeVisible();
+});
 test("session bridge rejects foreign requests", async ({ request }) => {
   expect((await request.get("/api/projects")).status()).toBe(403);
   for (const origin of [
