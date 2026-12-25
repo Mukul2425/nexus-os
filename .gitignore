@@ -113,3 +113,6 @@ backend/workspace_v130/
 backend/recovered-*/
 backend/chroma_v130/
 private-backups/
+
+.pilot-v140/
+backend/workspace_v140/

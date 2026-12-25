@@ -8,6 +8,7 @@ from sqlalchemy import select
 from app.api.auth import Database
 from app.core.exceptions import NexusException
 from app.models import Review
+from app.services.continuity import comparison, ordered
 from app.services.llm.factory import create_llm_provider
 from app.services.review import ReviewRequest, build_report
 
@@ -46,8 +47,12 @@ def run(data: ReviewRequest, db: Database):
 
 @router.get("", response_model=list[Summary])
 def history(db: Database):
-    return db.scalars(select(Review).where(Review.project_id == db.info["project_id"])
-                      .order_by(Review.created_at.desc(), Review.id)).all()
+    return db.scalars(ordered(db)).all()
+
+
+@router.get("/{review_id}/comparison")
+def compare_reviews(review_id: str, db: Database, baseline: str | None = None):
+    return comparison(db, owned_review(db, review_id), baseline)
 
 
 @router.get("/{review_id}", response_model=Result)
