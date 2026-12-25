@@ -34,4 +34,8 @@ assert call("auth/me")["username"] == credentials["username"]
 if sys.argv[1] == "create":
     call("projects", {"name": "Restore check"})
 assert [p["name"] for p in call("projects")] == ["Restore check"]
+path = "projects/" + call("projects")[0]["id"] + "/decisions"
+if sys.argv[1] == "create":
+    call(path, {"statement": "Keep the pilot local", "rationale": "Control costs"})
+assert [d["statement"] for d in call(path)] == ["Keep the pilot local"]
 print("Passed", sys.argv[1])

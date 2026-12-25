@@ -73,3 +73,34 @@ def test_fresh_install_across_sessions(tmp_path, monkeypatch):
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_continuity_upgrade_from_130(tmp_path, monkeypatch):
+    import json
+    from contextlib import closing
+
+    path = tmp_path / "old.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{path}")
+    config = Config("alembic.ini")
+    command.upgrade(config, "130")
+    original = json.dumps({"roadmap": {"id": "old", "version": 1}, "decisions": [],
+                           "snapshot": {"id": "snapshot", "version": 1},
+                           "findings": [{"line": 10, "milestone": "Original", "note": "Keep"}]})
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript("""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO users(id,username,password_hash) VALUES ('owner', 'user', 'unused');
+        INSERT INTO projects(id,owner_id,name) VALUES ('project', 'owner', 'Private');
+        INSERT INTO usage_windows VALUES ('owner', 42, 5);""")
+        db.execute("INSERT INTO reviews(id,project_id,title,report) VALUES ('r','project','Plan',?)",
+                   (original,))
+        db.commit()
+    command.upgrade(config, "head")
+    command.check(config)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("141",)
+        assert db.execute("SELECT project_id, report FROM reviews").fetchone() == ("project", original)
+        assert db.execute("SELECT used FROM usage_windows").fetchone() == (5,)
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        assert not db.execute("SELECT * FROM review_turns").fetchall()
+        assert not db.execute("SELECT * FROM project_decisions").fetchall()

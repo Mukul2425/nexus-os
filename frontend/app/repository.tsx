@@ -6,7 +6,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { api, useAction, useData, type SectionProps } from "./api";
-import Reviews from "./reviews";
+import Reviews, { type Report } from "./reviews";
 import { Loading } from "./ui";
 
 type Link = {
@@ -22,11 +22,34 @@ type Pin = { repository: string; branch: string; sha: string };
 export default function Repository(props: SectionProps) {
   const url = props.root + "repository";
   const link = useData<Link | null>(url);
+  const previous = useData<Report>(
+    props.id ? props.root + "reviews/" + props.id : null,
+  );
+  const prior = previous.data?.report;
+  const revisit = prior?.snapshot.sha ? prior : undefined;
   const action = useAction();
   const [repo, setRepo] = useState("");
   return (
     <div className="stack">
       <h1>GitHub repository</h1>
+      {previous.error && (
+        <p role="alert" className="error">
+          {previous.error}
+        </p>
+      )}
+      {revisit && (
+        <p className="panel box">
+          Earlier review ·{" "}
+          <strong>
+            {revisit.snapshot.name} · {revisit.snapshot.branch} ·{" "}
+            {revisit.snapshot.sha?.slice(0, 10)}
+          </strong>
+          <br />
+          {link.data?.repository !== revisit.snapshot.name
+            ? "Connect the earlier repository to repeat this review."
+            : "Browse files to check the latest revision. Confirm your files, roadmap, decisions and memories before running."}
+        </p>
+      )}
       <p>Choose a branch and pin the code you want Nexus to review.</p>
       {(action.error || link.error) && (
         <p role="alert" className="error">
@@ -65,7 +88,16 @@ export default function Repository(props: SectionProps) {
               Disconnect
             </button>
           </section>
-          <Browser {...props} link={link.data} />
+          <Browser
+            key={previous.data?.id}
+            {...props}
+            link={link.data}
+            prior={
+              revisit?.snapshot.name === link.data.repository
+                ? revisit
+                : undefined
+            }
+          />
         </>
       ) : (
         <form
@@ -87,6 +119,14 @@ export default function Repository(props: SectionProps) {
           }}
         >
           <h2>Connect a repository</h2>
+          {revisit && (
+            <button
+              type="button"
+              onClick={() => setRepo(revisit.snapshot.name)}
+            >
+              Use {revisit.snapshot.name}
+            </button>
+          )}
           <label>
             Owner and repository
             <input
@@ -128,10 +168,17 @@ export default function Repository(props: SectionProps) {
   );
 }
 
-function Browser({ root, link, go, draft }: SectionProps & { link: Link }) {
+function Browser({
+  root,
+  link,
+  go,
+  draft,
+  prior,
+}: SectionProps & { link: Link; prior?: Report["report"] }) {
   const url = root + "repository";
   const branches = useData<Branch[]>(url + "/branches");
-  const [branch, choose] = useState("");
+  const [branch, choose] = useState(prior?.snapshot.branch || "");
+  const [notice, notify] = useState("");
   const [pin, setPin] = useState<Pin>();
   const [rows, setRows] = useState<Source[]>([]);
   const [paths, select] = useState<string[]>([]);
@@ -139,6 +186,7 @@ function Browser({ root, link, go, draft }: SectionProps & { link: Link }) {
   const action = useAction();
   const current = branches.data?.find((b) => b.name === branch);
   function reset() {
+    notify("");
     setPin(undefined);
     setRows([]);
     select([]);
@@ -222,6 +270,24 @@ function Browser({ root, link, go, draft }: SectionProps & { link: Link }) {
                     "POST",
                     chosen,
                   );
+                  const previousPaths = prior?.snapshot.paths;
+                  if (previousPaths && prior.snapshot.branch === branch) {
+                    const found = files.filter((row) =>
+                      previousPaths.includes(row.path),
+                    );
+                    if (
+                      found.length === previousPaths.length &&
+                      found.reduce((n, r) => n + r.size, 0) <= 36000
+                    ) {
+                      select(previousPaths);
+                      notify(
+                        "Previous files selected. Check their current contents before sharing.",
+                      );
+                    } else
+                      notify(
+                        "Earlier files changed size or availability. Please select the files to review.",
+                      );
+                  }
                   setRows(files);
                   setPin(chosen);
                 })
@@ -246,6 +312,7 @@ function Browser({ root, link, go, draft }: SectionProps & { link: Link }) {
             links and some sensitive filenames are excluded. Check your
             selections for secrets.
           </p>
+          {notice && <strong>{notice}</strong>}
           <input
             aria-label="Filter files"
             placeholder="Filter by filename or folder"
@@ -302,6 +369,7 @@ function Browser({ root, link, go, draft }: SectionProps & { link: Link }) {
           go={go}
           draft={draft}
           id="new"
+          prior={prior?.snapshot.branch === branch ? prior : undefined}
           selection={{ ...pin, paths }}
         />
       )}
