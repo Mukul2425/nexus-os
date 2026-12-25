@@ -72,7 +72,9 @@ def compare(before, after):
         previous = None if ambiguous else prior.get(identity)
         changes.append(dict(milestone=row["milestone"], line=row["line"],
                             before=previous and previous["status"], after=row["status"],
-                            previous_line=previous and previous["line"], ambiguous=ambiguous))
+                            previous_line=previous and previous["line"], ambiguous=ambiguous,
+                            previous_note=previous and previous["note"],
+                            previous_decision=previous and previous["decision"]))
     for row in old:
         identity = key(row["milestone"])
         if identity not in counts[1]:
@@ -85,6 +87,26 @@ def compare(before, after):
         row["kind"] = transition(row, files_changed, same_revision)
     return {"changes": changes, "files_changed": files_changed, "same_revision": same_revision,
             "totals": Counter(row["kind"] for row in changes)}
+
+
+def prioritize(findings, changes):
+    regressions = {c["line"] for c in changes if c["kind"] == "possible regression"}
+    candidates = []
+    for row in findings:
+        if row["decision"] == "dismissed" or row["status"] == "implemented":
+            continue
+        if row["decision"] == "accepted":
+            rank, reason = 0, "Accepted action"
+        elif row["line"] in regressions:
+            rank, reason = 1, "Check regression"
+        else:
+            rank, reason = {"missing": (2, "Missing"), "partial": (3, "In progress"),
+                            "unknown": (4, "Verify evidence")}[row["status"]]
+        candidates.append((rank, {**{k: row[k] for k in (
+            "line", "milestone", "next_step", "acceptance", "note"
+        )}, "priority": reason}))
+    # Stable sort preserves the review's recommended order for ties.
+    return [item for _, item in sorted(candidates, key=lambda c: c[0])[:3]]
 
 
 def comparison(db, current, baseline=None):
@@ -104,5 +126,6 @@ def comparison(db, current, baseline=None):
     result = compare(previous.report, current.report) if previous else {
         "changes": [], "files_changed": False, "same_revision": False, "totals": {}
     }
+    result["actions"] = prioritize(current.report["findings"], result["changes"])
     return {**result, "current": summary(current), "baseline": summary(previous) if previous else None,
             "choices": [summary(r) for r in earlier]}

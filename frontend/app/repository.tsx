@@ -128,7 +128,7 @@ export default function Repository(props: SectionProps) {
   );
 }
 
-function Browser({ root, link, go }: SectionProps & { link: Link }) {
+function Browser({ root, link, go, draft }: SectionProps & { link: Link }) {
   const url = root + "repository";
   const branches = useData<Branch[]>(url + "/branches");
   const [branch, choose] = useState("");
@@ -297,7 +297,13 @@ function Browser({ root, link, go }: SectionProps & { link: Link }) {
         </section>
       )}
       {pin && paths.length > 0 && (
-        <Reviews root={root} go={go} id="new" selection={{ ...pin, paths }} />
+        <Reviews
+          root={root}
+          go={go}
+          draft={draft}
+          id="new"
+          selection={{ ...pin, paths }}
+        />
       )}
     </>
   );

@@ -175,3 +175,19 @@ def test_follow_up_budget(client, db, monkeypatch):
         assert client.post(url,json={"question":"Again?"}).status_code == 429
         assert client.get(url).status_code == 200
         assert make.call_count == 1
+
+
+def test_prioritize_accepted_and_regression_before_open_items(client, db):
+    save(db, report(("A","partial"), ("B","implemented"), ("C","unknown")))
+    new = report(("A","partial"), ("B","partial"), ("C","unknown"), ("D","missing"),
+                 ("E","missing"), ("F","implemented"), sha="b")
+    new["findings"][2]["decision"] = "accepted"
+    new["findings"][4]["decision"] = "dismissed"
+    new["findings"][5]["decision"] = "accepted"
+    current = save(db, new)
+    path = f"reviews/{current}"
+    actions = client.get(path + "/comparison").json()["actions"]
+    assert [a["milestone"] for a in actions] == ["C", "B", "D"]
+    client.patch(path, json={"line":3, "decision":"dismissed", "note":"Later"})
+    actions = client.get(path + "/comparison").json()["actions"]
+    assert [a["milestone"] for a in actions] == ["B", "D", "A"]

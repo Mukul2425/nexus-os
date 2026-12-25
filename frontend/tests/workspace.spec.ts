@@ -147,10 +147,16 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByText("Run review").click();
   await expect(page.getByText("Changes since review")).toBeVisible();
   await expect(page.getByText("unchanged", { exact: true })).toHaveCount(3);
+  await expect(
+    page.getByText(/Earlier · accepted Verify on staging/),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Open earlier review" }).click();
   await expect(
     page.getByPlaceholder("Add your assessment").first(),
   ).toHaveValue("Verify on staging");
+  await page.getByRole("button", { name: "Draft task" }).first().click();
+  await expect(page.locator("textarea")).toHaveValue(/Verify on staging/);
+  await expect(page.getByRole("button", { name: "Run task" })).toBeEnabled();
 });
 test("mobile navigation and project review layout", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 800 });

@@ -1035,3 +1035,16 @@ fieldset input {
   color: var(--ink);
 }
 .turn button {font-size: 12px; min-height: 28px; padding: 4px 9px;}
+.actionRow {
+ display: grid;
+ grid-template-columns: auto minmax(0,1fr) auto;
+ align-items: center;
+ gap: 14px;
+ border-top: 1px solid var(--line);
+ padding-top: 16px;
+}
+.actionRow p {margin: 4px 0;}
+@media(max-width: 670px){
+ .actionRow {grid-template-columns: auto minmax(0,1fr);align-items:start;}
+ .actionRow button {grid-column: 2;}
+}

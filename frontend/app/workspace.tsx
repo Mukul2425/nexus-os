@@ -55,6 +55,7 @@ export default function Workspace({
   end: () => void;
 }) {
   const projects = useData<Project[]>("projects");
+  const [draft, setDraft] = useState<{ root: string; text: string }>();
   const [hash, route] = useState(location.hash);
   const [open, drawer] = useState(false),
     [modal, setModal] = useState("");
@@ -62,6 +63,7 @@ export default function Workspace({
   useEffect(() => {
     const update = () => {
       route(location.hash);
+      if (location.hash.split("/")[1] !== "tasks") setDraft(undefined);
       drawer(false);
       setModal("");
       window.scrollTo(0, 0);
@@ -97,6 +99,20 @@ export default function Workspace({
     drawer(false);
   };
   const props: SectionProps = {
+    draft: (item) => {
+      setDraft({
+        root,
+        text: [
+          item.milestone,
+          item.next_step,
+          "Acceptance test · " + item.acceptance,
+          item.note,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      });
+      go("tasks");
+    },
     root,
     id: /^[a-zA-Z0-9_-]+$/.test(id || "") ? id : "",
     go,
@@ -259,7 +275,10 @@ export default function Workspace({
               </Empty>
             </div>
           ) : current.key === "tasks" ? (
-            <Tasks {...props} />
+            <Tasks
+              {...props}
+              initial={draft?.root === root ? draft.text : ""}
+            />
           ) : current.key === "decisions" ? (
             <Decisions {...props} />
           ) : current.key === "repository" ? (
