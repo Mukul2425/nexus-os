@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import ClassVar
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,8 @@ class Settings(BaseSettings):
         default="gemini"
     )
 
+    BETA_INVITE_CODE: SecretStr | None = None
+    HOURLY_OPERATIONS: int = Field(default=60, gt=0)
     GEMINI_API_KEY: str
     MAX_DOCUMENT_BYTES: int = Field(default=1_048_576, gt=0)
     MAX_DOCUMENT_CHUNKS: int = Field(default=128, gt=0)

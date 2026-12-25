@@ -31,6 +31,25 @@ async function route(
     secure: req.nextUrl.protocol === "https:",
   };
   try {
+    const limit = 1200000;
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let length = 0;
+    const reader = req.body?.getReader();
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > limit) {
+          await reader.cancel();
+          return NextResponse.json(
+            { error: { message: "Request too large." } },
+            { status: 413 },
+          );
+        }
+        chunks.push(new Uint8Array(value));
+      }
+    }
     const upstream = await fetch(
       root + "/api/v1/" + name + req.nextUrl.search,
       {
@@ -38,7 +57,7 @@ async function route(
         headers,
         cache: "no-store",
         redirect: "error",
-        body: req.body ? await req.arrayBuffer() : undefined,
+        body: reader ? await new Blob(chunks).arrayBuffer() : undefined,
         signal: req.signal,
       },
     );
@@ -47,6 +66,8 @@ async function route(
         upstream.headers.get("content-type") || "application/json",
       "Cache-Control": "no-store",
     };
+    const id = upstream.headers.get("x-request-id");
+    if (id) Object.assign(outgoing, { "X-Request-ID": id });
     if (name === "auth/login" && upstream.ok) {
       const session = await upstream.json();
       const response = new NextResponse(null, {

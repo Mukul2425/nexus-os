@@ -70,6 +70,9 @@ export default function Workspace({
   const [projectId, tab, id] = hash.slice(1).split("/");
   const project =
     projects.data?.find((p) => p.id === projectId) || projects.data?.[0];
+  const usage = useData<{ used: number; limit: number; resets_at: number }>(
+    modal === "Project settings" ? "auth/usage" : null,
+  );
   const current =
     sections.find((s) => s.key === tab && project?.id === projectId) ||
     sections[0];
@@ -371,6 +374,13 @@ export default function Workspace({
                 });
               }}
             >
+              {modal === "Project settings" && usage.data && (
+                <p>
+                  Account usage · {usage.data.used} of {usage.data.limit}{" "}
+                  external operations this hour. Resets at{" "}
+                  {new Date(usage.data.resets_at * 1000).toLocaleTimeString()}.
+                </p>
+              )}
               <label>
                 Project name
                 <input

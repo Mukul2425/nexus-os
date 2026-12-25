@@ -10,7 +10,7 @@ import pytest
 _workspace = TemporaryDirectory(prefix="nexus-tests-")
 _root = Path(_workspace.name)
 os.environ.update(
-    ENVIRONMENT="test",
+    ENVIRONMENT="test", BETA_INVITE_CODE="", HOURLY_OPERATIONS="1000",
     LLM_PROVIDER="gemini",
     GEMINI_API_KEY="offline-tests",
     DATABASE_URL="sqlite://",

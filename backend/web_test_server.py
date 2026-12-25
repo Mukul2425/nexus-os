@@ -14,7 +14,7 @@ def main():
         os.environ.update(
             DATABASE_URL=f"sqlite:///{folder}/web.db", GEMINI_API_KEY="offline",
             CHROMA_PATH=str(Path(folder) / "index"), ANONYMIZED_TELEMETRY="false",
-            ENVIRONMENT="test",
+            ENVIRONMENT="test", BETA_INVITE_CODE="", HOURLY_OPERATIONS="1000",
         )
         command.upgrade(Config("alembic.ini"), "head")
         from app.main import app

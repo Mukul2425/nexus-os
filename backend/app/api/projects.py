@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from app.services.budget import reserve
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
@@ -23,12 +24,13 @@ class ProjectView(BaseModel):
     created_at: datetime
 
 
-def require_project(project_id: str, identity: Identity, db: Database) -> Project:
+def require_project(request: Request, project_id: str, identity: Identity, db: Database) -> Project:
     project = db.scalar(select(Project).where(
         Project.id == project_id, Project.owner_id == identity.user_id
     ))
     if project is None:
         raise NexusException("PROJECT_NOT_FOUND", "Project not found.", 404)
+    reserve(db, identity.user_id, request.method, request.url.path.partition(f"/projects/{project_id}/")[2])
     # FastAPI shares this request's session across dependencies and handlers.
     db.info["project_id"] = project.id
     return project

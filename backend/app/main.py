@@ -28,3 +28,25 @@ for module in (chat, conversation, documents, memories, agent, repository, revie
         prefix="/api/v1/projects/{project_id}",
         dependencies=[Depends(projects.require_project)],
     )
+
+
+@app.get("/health/live")
+def live():
+    return {"version": settings.VERSION}
+
+
+@app.get("/health/ready")
+def ready(db: auth.Database):
+    from sqlalchemy import text
+    from app.core.exceptions import NexusException
+    from app.services.rag.vector_store import collection as documents
+    from app.services.memory.vector_store import collection as memories
+
+    try:
+        if db.scalar(text("SELECT version_num FROM alembic_version")) != "130":
+            raise ValueError
+        documents.count()
+        memories.count()
+    except Exception:
+        raise NexusException("NOT_READY", "Workspace storage is unavailable.", 503) from None
+    return {"ready": True}

@@ -34,6 +34,10 @@ class Credentials(BaseModel):
     password: SecretStr = Field(min_length=15, max_length=256)
 
 
+class Registration(Credentials):
+    invite: SecretStr | None = None
+
+
 class Profile(BaseModel):
     id: str
     username: str
@@ -77,7 +81,15 @@ Identity = Annotated[LoginSession, Depends(require_session)]
 
 @router.post("/register", status_code=201, response_model=Profile,
              dependencies=[Depends(limit_attempts)])
-def register(credentials: Credentials, db: Database):
+def register(credentials: Registration, db: Database):
+    from app.core.config import settings
+    required = settings.BETA_INVITE_CODE
+    if required:
+        actual = credentials.invite.get_secret_value() if credentials.invite else ""
+        if not secrets.compare_digest(actual.encode(), required.get_secret_value().encode()):
+            raise NexusException("INVITE_REQUIRED", "A valid beta invitation is required.", 403)
+    elif settings.ENVIRONMENT in {"production", "beta"}:
+        raise NexusException("REGISTRATION_CLOSED", "Registration is closed.", 403)
     user = User(username=credentials.username.lower(),
                 password_hash=hasher.hash(credentials.password.get_secret_value()))
     db.add(user)
@@ -119,3 +131,9 @@ def logout(db: Database, identity: Identity):
     forget(identity.digest)
     db.delete(identity)
     db.commit()
+
+
+@router.get("/usage")
+def usage_summary(db: Database, identity: Identity):
+    from app.services.budget import usage
+    return usage(db, identity.user_id)
