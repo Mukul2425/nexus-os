@@ -1004,3 +1004,23 @@ fieldset input {
 .revision svg {
   width: 18px;
 }
+.delta {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto 155px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  padding: 14px 2px;
+}
+.delta .muted {font-size: 13px;}
+.delta .badge {justify-self: end;}
+@media(max-width: 940px) {
+  .delta {grid-template-columns: minmax(0,1fr) auto;}
+  .delta > :first-child {grid-column: 1/-1;}
+}
+@media(max-width: 500px) {
+  .delta {grid-template-columns: 1fr;}
+  .delta .badge {justify-self:start;}
+}

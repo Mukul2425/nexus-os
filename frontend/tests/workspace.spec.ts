@@ -129,6 +129,16 @@ test("save and reopen a task and an evidence-backed review", async ({
   const download = page.waitForEvent("download");
   await page.getByText("Export Markdown").click();
   expect((await download).suggestedFilename()).toMatch(/review-.*\.md/);
+  await page.getByRole("button", { name: "All reviews" }).click();
+  await page.getByRole("button", { name: "New review" }).click();
+  await page.getByText("Load Nexus example").click();
+  await page.getByText("Run review").click();
+  await expect(page.getByText("Changes since review")).toBeVisible();
+  await expect(page.getByText("unchanged", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "Open earlier review" }).click();
+  await expect(
+    page.getByPlaceholder("Add your assessment").first(),
+  ).toHaveValue("Verify on staging");
 });
 test("mobile navigation and project review layout", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -186,13 +196,11 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );
-  await page
-    .getByLabel("Roadmap file")
-    .setInputFiles({
-      name: "plan.md",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Implement demo"),
-    });
+  await page.getByLabel("Roadmap file").setInputFiles({
+    name: "plan.md",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Implement demo"),
+  });
   await page.getByRole("button", { name: "Upload roadmap" }).click();
   await page.getByLabel("Implement demo").check();
   await page.getByRole("button", { name: "Run review" }).click();

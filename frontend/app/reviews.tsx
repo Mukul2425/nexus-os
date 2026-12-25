@@ -1,3 +1,4 @@
+import { Comparison } from "./continuity";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -95,7 +96,7 @@ function Row({
     });
   }
   return (
-    <article className="panel box stack">
+    <article id={`finding-${row.line}`} className="panel box stack">
       <div className="row wrap">
         <span className={"badge " + row.status}>{row.status}</span>
         <small>Roadmap line {row.line}</small>
@@ -517,6 +518,7 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
               <p key={i}>Decision · {m}</p>
             ))}
           </section>
+          <Comparison root={root} id={id} go={go} />
           {report.findings.map((f) => (
             <Row
               key={f.line}
