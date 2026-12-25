@@ -1,12 +1,12 @@
 # Nexus OS
 
-Nexus OS helps you check a roadmap against a selected GitHub revision or an uploaded snapshot. Inspect the lines behind a finding, record your assessment and export next steps as Markdown. Each private project also has streaming chat, versioned documents, memories and bounded agent tasks.
+Nexus OS helps you check a roadmap against a selected GitHub revision or an uploaded snapshot. Compare saved reviews, inspect source lines, record engineering decisions and turn the next actions into editable tasks. Each private project also has streaming chat, versioned documents, memories and bounded agent tasks.
 
-[Connected beta and test results](docs/V1.3.0.md) · [Previous workspace release](docs/V1.2.0.md) · [Product plan](docs/PRODUCT_PLAN.md) · [API and identity](docs/V1.1.0.md) · [Reliability baseline](docs/V1.0.1.md)
+[Continuity and test results](docs/V1.4.0.md) · [Connected beta](docs/V1.3.0.md) · [Previous workspace release](docs/V1.2.0.md) · [Product plan](docs/PRODUCT_PLAN.md) · [API and identity](docs/V1.1.0.md) · [Reliability baseline](docs/V1.0.1.md)
 
-![Selecting GitHub files at a pinned commit](docs/screenshots/github.png)
+![Nexus OS progress dashboard with sample findings](docs/screenshots/progress.png)
 
-## Run v1.3.0 locally
+## Run v1.4.0 locally
 
 Use Python 3.14 and Node.js 24. Start each terminal in the repository root. The pilot uses one API process and one Next.js process on loopback.
 
@@ -22,12 +22,12 @@ python -m pip check
 
 If `backend/.env` is absent, copy `backend/.env.example` to it. Set `GEMINI_API_KEY` in the backend only. Indexing and generation send data to Gemini and may consume quota. Use material you have permission to share.
 
-The following paths start a separate workspace. Keep both settings on every restart. To upgrade an existing workspace, first follow the [backup and migration notes](docs/V1.3.0.md#backup-and-recovery).
+The following paths start a separate workspace. Keep both settings on every restart. To upgrade an existing workspace, first follow the [backup and migration notes](docs/V1.4.0.md#upgrade-and-recovery).
 
 ```bash
-mkdir -p workspace_v130
-export DATABASE_URL=sqlite:///./workspace_v130/nexus.db
-export CHROMA_PATH=./workspace_v130/chroma
+mkdir -p workspace_v140
+export DATABASE_URL=sqlite:///./workspace_v140/nexus.db
+export CHROMA_PATH=./workspace_v140/chroma
 python -m alembic upgrade head
 python -m alembic check
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
@@ -49,7 +49,9 @@ Open [Nexus OS](http://127.0.0.1:3000) and select **Create account**. Use a 3–
 3. Upload [the example roadmap](frontend/public/example-roadmap.md) or choose an existing document. Select milestones, check the pinned revision and click **Run review**. Document indexing and live AI reviews consume provider quota.
 4. Open the cited GitHub lines, record your assessment and export Markdown. Reopen the saved report from **Reviews** even after disconnecting. You can still use two uploaded documents through **New review**.
 
-The [connected beta guide](docs/V1.3.0.md) covers read-only access, private invitations, limits, [Docker Compose](docs/V1.3.0.md#run-the-packaged-beta), recovery and [testing without model charges](docs/V1.3.0.md#verification). The pilot runs locally. The API is available at [interactive docs](http://127.0.0.1:8000/docs) during direct startup.
+5. After a commit, select **Review branch again** and **Browse files**. Confirm the new revision and reuse the roadmap lines if the version is unchanged. Open **Overview** to see progress and draft the next task.
+
+See the [return visit walkthrough](docs/V1.4.0.md#try-a-return-visit) for comparisons, saved discussions and decisions. The [connected beta guide](docs/V1.3.0.md) covers read-only access, private invitations, limits, [Docker Compose](docs/V1.3.0.md#run-the-packaged-beta), recovery and [testing without model charges](docs/V1.4.0.md#evaluation). The pilot runs locally. The API is available at [interactive docs](http://127.0.0.1:8000/docs) during direct startup.
 
 ---
 
