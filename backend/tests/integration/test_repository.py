@@ -128,3 +128,32 @@ def test_repository_review_retains_original_line_after_disconnect(client):
         evidence = saved["findings"][0]["evidence"][0]
         assert evidence["url"] == f"https://github.com/team/demo/blob/{SHA}/src/demo.py#L1"
         assert evidence["text"] == "test"
+
+
+def test_github_outage_does_not_echo_token(client):
+    import httpx
+    with patch.object(github.httpx, "stream", side_effect=httpx.ReadTimeout(TOKEN)) as stream:
+        response = client.put("repository", json={"repository": "team/demo", "token": TOKEN})
+        assert stream.call_args.args == ("GET", "https://api.github.com/repos/team/demo")
+        assert stream.call_args.kwargs["follow_redirects"] is False
+        assert response.status_code == 502 and TOKEN not in response.text
+        assert client.get("repository").json() is None
+
+
+def test_delete_empty_project_forgets_credentials(client):
+    attach(client)
+    assert client.delete("http://testserver/api/v1/projects/test-project").status_code == 204
+    assert not github._links
+
+
+def test_truncated_tree_and_oversized_selection(client):
+    from app.services.repository_mcp import Selection, files
+    attach(client)
+    with patch.object(github, "read", side_effect=[META, remote("team/demo", None, "/branches"),
+                                                 {"truncated": True, "tree": []}]):
+        assert client.post("repository/tree", json=PIN).status_code == 413
+    link = next(iter(github._links.values()))
+    with patch("app.services.repository_mcp.tree", return_value={
+            "a.py": {"size": 18000}, "b.py": {"size": 18001}}):
+        with pytest.raises(github.NexusException, match="36,000"):
+            files(link, Selection(**PIN, paths=["a.py", "b.py"]))

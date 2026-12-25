@@ -129,7 +129,7 @@ def call(identity, project, name, **arguments):
         data = anyio.run(_call, link, name, arguments)
     except NexusException as exc:
         if exc.code == "GITHUB_ACCESS":
-            github.forget(*key)
+            github.forget(*key, expected=link)
         raise
     except (TimeoutError, ExceptionGroup, ValueError):
         raise NexusException("MCP_FAILURE", "GitHub tools unavailable. Retry later.", 502) from None

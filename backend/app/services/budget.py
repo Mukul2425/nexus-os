@@ -10,10 +10,12 @@ from app.models.workspace import UsageWindow
 
 
 def reserve(db, user_id, method, resource):
-    if not (method in {"POST", "PUT", "PATCH"} and
-            (resource.startswith(("chat", "agent/", "documents", "memories", "repository"))
-             or resource == "reviews" and method == "POST")
-            or method == "GET" and resource == "repository/branches"):
+    uses_provider = method in {"POST", "PUT", "PATCH"} and resource.startswith(
+        ("chat", "agent/", "documents", "memories", "repository")
+    )
+    if not uses_provider and (method, resource) not in {
+        ("POST", "reviews"), ("GET", "repository/branches")
+    }:
         return
     hour = int(time.time()) // 3600
     window = UsageWindow
