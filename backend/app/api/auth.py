@@ -115,5 +115,7 @@ def me(db: Database, identity: Identity):
 
 @router.post("/logout", status_code=204)
 def logout(db: Database, identity: Identity):
+    from app.services.github import forget
+    forget(identity.digest)
     db.delete(identity)
     db.commit()
