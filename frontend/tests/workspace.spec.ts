@@ -101,7 +101,7 @@ test("documents, saved passages and memory management", async ({ page }) => {
 });
 test("save and reopen a task and an evidence-backed review", async ({
   page,
-}) => {
+}, info) => {
   await register(page, "reviewer");
   await createProject(page, "Nexus OS");
   await nav(page, "Decisions");
@@ -157,6 +157,19 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByRole("button", { name: "Draft task" }).first().click();
   await expect(page.locator("textarea")).toHaveValue(/Verify on staging/);
   await expect(page.getByRole("button", { name: "Run task" })).toBeEnabled();
+  await nav(page, "Overview");
+  await expect(page.getByText("Latest review", { exact: true })).toBeVisible();
+  await expect(page.locator(".trend")).toHaveCount(2);
+  await expect(page.locator(".priority")).toHaveCount(2);
+  await page.setViewportSize({ width: 1400, height: 1050 });
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: info.outputPath("progress.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.getByRole("button", { name: "Open review", exact: true }).click();
+  await expect(page.getByText("Changes since review")).toBeVisible();
 });
 test("mobile navigation and project review layout", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 800 });

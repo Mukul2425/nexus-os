@@ -191,3 +191,19 @@ def test_prioritize_accepted_and_regression_before_open_items(client, db):
     client.patch(path, json={"line":3, "decision":"dismissed", "note":"Later"})
     actions = client.get(path + "/comparison").json()["actions"]
     assert [a["milestone"] for a in actions] == ["B", "D", "A"]
+
+
+def test_dashboard_scope_and_counts(client, db):
+    assert client.get("reviews/progress").json() is None
+    for _ in range(7):
+        save(db, report(("Login", "implemented"), ("Storage","partial")))
+    save(db, report(("Other", "missing"),branch="dev"))
+    latest = save(db, report(("Login", "partial"), ("Storage","implemented"), ("MCP","unknown"),sha="b"))
+    client.post("decisions", json={"statement":"No writes"})
+    data = client.get("reviews/progress").json()
+    assert len(data["trend"]) == 6 and data["trend"][0]["id"] == latest
+    assert all(d["total"] == 2 for d in data["trend"][1:])
+    assert data["decisions"] == 1
+    assert data["totals"] == {"possible regression":1,"completed":1,"newly reviewed":1}
+    assert data["trend"][0]["counts"] == {"partial":1,"implemented":1,"unknown":1}
+    assert data["actions"][0]["milestone"] == "Login"

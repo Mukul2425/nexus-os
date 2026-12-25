@@ -34,9 +34,11 @@ def main():
             if messages[0].content.startswith("Review a bounded"):
                 data = json.loads(messages[-1].content)
                 return json.dumps({"findings": [
-                    {"line": int(n), "status": "partial", "reason": "Review the implementation.",
+                    {"line": int(n), "status": {"2":"implemented", "3":"unknown"}.get(n,"partial"),
+                     "reason": "Review the implementation.",
                      "evidence": [int(next(iter(data["snapshot"])))],
-                     "next_step": "Verify the pilot.", "acceptance": "Run the tests."}
+                     "next_step": "Check repository access." if n == "3" else "Verify registration on staging.",
+                     "acceptance": "Run the tests."}
                     for n in data["roadmap"]
                 ]})
             return '{"memories":[]}'
