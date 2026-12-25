@@ -32,7 +32,7 @@ type Finding = {
   decision: string;
   note: string;
 };
-type Report = Summary & {
+export type Report = Summary & {
   report: {
     findings: Finding[];
     roadmap: Doc;
@@ -182,6 +182,7 @@ function Row({
 }
 
 type ReviewProps = Pick<SectionProps, "root" | "id" | "go" | "draft"> & {
+  prior?: Report["report"];
   selection?: {
     repository: string;
     branch: string;
@@ -195,6 +196,7 @@ export default function Reviews({
   go,
   draft,
   selection,
+  prior,
 }: ReviewProps) {
   const url = root + "reviews",
     action = useAction();
@@ -345,6 +347,28 @@ export default function Reviews({
                 optional memories. Saved reports retain excerpts after you
                 disconnect.
               </p>
+              {prior &&
+                docs.data &&
+                (docs.data.some(
+                  (doc) =>
+                    doc.id === prior.roadmap.id &&
+                    doc.version === prior.roadmap.version,
+                ) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlan(prior.roadmap.id);
+                      select(prior.findings.map((f) => f.line));
+                    }}
+                  >
+                    Reuse roadmap selection
+                  </button>
+                ) : (
+                  <small>
+                    Earlier roadmap changed or was removed. Choose the current
+                    milestones below.
+                  </small>
+                ))}
               <details open={docs.data?.length === 0}>
                 <summary>Upload a roadmap here</summary>
                 <div className="stack">
@@ -528,6 +552,11 @@ export default function Reviews({
               <h2>
                 {report.roadmap.name} · v{report.roadmap.version}
               </h2>
+              {report.snapshot.sha && (
+                <button onClick={() => go("repository", saved.data!.id)}>
+                  Review branch again
+                </button>
+              )}
               <button onClick={() => download(saved.data!)}>
                 <Download />
                 Export Markdown

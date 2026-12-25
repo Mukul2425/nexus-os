@@ -283,7 +283,7 @@ export default function Workspace({
           ) : current.key === "decisions" ? (
             <Decisions {...props} />
           ) : current.key === "repository" ? (
-            <Repository {...props} />
+            <Repository {...props} key={id} />
           ) : current.key === "reviews" ? (
             <Reviews {...props} key={id} />
           ) : current.key === "documents" ? (
