@@ -1024,3 +1024,14 @@ fieldset input {
   .delta {grid-template-columns: 1fr;}
   .delta .badge {justify-self:start;}
 }
+.turn {
+  background: #f3f5f0;
+  padding: 16px;
+  border-radius: 12px;
+}
+.turn p {
+  white-space: pre-wrap;
+  margin: 10px 0;
+  color: var(--ink);
+}
+.turn button {font-size: 12px; min-height: 28px; padding: 4px 9px;}

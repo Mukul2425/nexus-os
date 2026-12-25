@@ -224,6 +224,15 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await expect(page.getByLabel("Owner and repository")).toBeVisible();
   await page.goto(report);
   await page.reload();
+  await page
+    .getByLabel("Follow-up question")
+    .fill("What evidence should I verify?");
+  await page.getByRole("button", { name: "Ask Nexus" }).click();
+  await expect(
+    page.getByText("Check the saved implementation excerpt."),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Roadmap L1" }).click();
   await page.getByText(/Snapshot evidence/).click();
   await expect(
     page.getByRole("link", { name: "src/demo.py · L1" }),

@@ -13,7 +13,8 @@ def reserve(db, user_id, method, resource):
     uses_provider = method in {"POST", "PUT", "PATCH"} and resource.startswith(
         ("chat", "agent/", "documents", "memories", "repository")
     )
-    if not uses_provider and (method, resource) not in {
+    discussion = method == "POST" and resource.startswith("reviews/") and resource.endswith("/discussion")
+    if not uses_provider and not discussion and (method, resource) not in {
         ("POST", "reviews"), ("GET", "repository/branches")
     }:
         return

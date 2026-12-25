@@ -1,4 +1,5 @@
 import type { Decision } from "./decisions";
+import { Discussion } from "./discussion";
 import { Comparison } from "./continuity";
 import { useState } from "react";
 import {
@@ -563,6 +564,7 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
             ))}
           </section>
           <Comparison root={root} id={id} go={go} />
+          <Discussion url={url + "/" + id} />
           {report.findings.map((f) => (
             <Row
               key={f.line}
