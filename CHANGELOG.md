@@ -1,3 +1,10 @@
+## v1.3.0 — Connected private beta
+
+- Added session-scoped GitHub access and three read-only MCP tools.
+- Pin a branch revision, choose source files and save file and line citations in reports and Markdown exports.
+- Added invitation controls, operation quotas, health checks and an isolated Compose recovery drill.
+- Upgrade to database revision 130. See the [release guide](docs/V1.3.0.md) for checks, costs and limitations.
+
 ## v1.2.0 — Local web workspace and project reviews
 
 - Added a Next.js workspace for private projects, streaming chat, versioned sources, memories and agent tasks.
