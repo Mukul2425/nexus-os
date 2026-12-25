@@ -1,3 +1,10 @@
+## v1.4.0 — Project continuity
+
+- Compare saved reviews and inspect previous decisions and notes across compatible revisions.
+- Record engineering decisions, ask follow-up questions and draft prioritized tasks.
+- Reuse GitHub selections and see recent review coverage on the project dashboard.
+- Apply migrations 140 and 141. See the [release and evaluation guide](docs/V1.4.0.md).
+
 ## v1.3.0 — Connected private beta
 
 - Added session-scoped GitHub access and three read-only MCP tools.

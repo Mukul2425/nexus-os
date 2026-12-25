@@ -5,8 +5,9 @@
 - [v1.0.1 reliability](docs/V1.0.1.md) merged into develop.
 - [v1.1.0 private workspace API](docs/V1.1.0.md) merged into develop.
 - [v1.2.0 local web workspace and saved reviews](docs/V1.2.0.md) merged into develop.
-- [v1.3.0 connected beta](docs/V1.3.0.md) has read-only GitHub access, revision-pinned reports, quotas and a tested local deployment package. Persistent cloud hosting remains deferred for cost control.
-- v1.4.0 targets comparisons across revisions, unresolved decisions and follow-up questions. See the [product plan](docs/PRODUCT_PLAN.md).
+- [v1.3.0 connected beta](docs/V1.3.0.md) merged into develop.
+- [v1.4.0 project continuity](docs/V1.4.0.md) implemented on the milestone branch. Persistent cloud hosting remains deferred for cost control.
+- v1.5.0 targets a release candidate. Validate review quality, time saved on return visits, deployment recovery and remaining pilot issues before broadening access. See the [product plan](docs/PRODUCT_PLAN.md).
 
 # Completed Milestones
 
