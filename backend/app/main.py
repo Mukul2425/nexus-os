@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
-from app.api import agent, auth, chat, conversation, documents, memories, projects, repository, reviews
+from app.api import agent, auth, chat, conversation, decisions, documents, memories, projects, repository, reviews
 from app.core.config import settings
 from app.core.exception_handlers import nexus_exception_handler
 from app.core.exceptions import NexusException
@@ -22,7 +22,7 @@ async def invalid_request(request: Request, exc: RequestValidationError):
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(projects.router, prefix="/api/v1")
-for module in (chat, conversation, documents, memories, agent, repository, reviews):
+for module in (chat, conversation, decisions, documents, memories, agent, repository, reviews):
     app.include_router(
         module.router,
         prefix="/api/v1/projects/{project_id}",
@@ -43,7 +43,7 @@ def ready(db: auth.Database):
     from app.services.memory.vector_store import collection as memories
 
     try:
-        if db.scalar(text("SELECT version_num FROM alembic_version")) != "130":
+        if db.scalar(text("SELECT version_num FROM alembic_version")) != "140":
             raise ValueError
         documents.count()
         memories.count()

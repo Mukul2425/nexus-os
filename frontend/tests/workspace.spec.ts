@@ -104,6 +104,14 @@ test("save and reopen a task and an evidence-backed review", async ({
 }) => {
   await register(page, "reviewer");
   await createProject(page, "Nexus OS");
+  await nav(page, "Decisions");
+  await page.getByRole("button", { name: "Record decision" }).click();
+  await page
+    .getByLabel("Decision", { exact: true })
+    .fill("Keep GitHub read only");
+  await page.getByLabel("Reason").fill("Pilot constraint");
+  await page.getByRole("button", { name: "Save decision" }).click();
+  await expect(page.getByText("Active", { exact: true })).toBeVisible();
   await nav(page, "Tasks");
   await page.locator("textarea").fill("Help plan the pilot");
   await page.getByRole("button", { name: "Run task" }).click();
@@ -113,7 +121,11 @@ test("save and reopen a task and an evidence-backed review", async ({
   await nav(page, "Reviews");
   await page.getByText("New review").click();
   await page.getByText("Load Nexus example").click();
+  await page.getByLabel(/Keep GitHub read only/).check();
   await page.getByText("Run review").click();
+  await expect(
+    page.getByText("Decision · Keep GitHub read only"),
+  ).toBeVisible();
   await page.locator("summary").first().click();
   await expect(page.locator("pre").first()).toContainText("Nexus OS");
   await page

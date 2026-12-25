@@ -93,3 +93,43 @@ def test_document_revisions_can_be_compared(client, db):
     result = client.get(f"reviews/{current}/comparison?baseline={first}").json()
     assert result["baseline"]["revision"] == "v1"
     assert result["totals"]["completed"] == 1
+
+
+def test_selected_decision_snapshot_and_archive(client):
+    import json
+    from unittest.mock import patch
+
+    created = client.post("decisions", json={"statement": "Read only", "rationale": "Pilot"})
+    assert created.status_code == 201
+    decision_id = created.json()["id"]
+    client.post("decisions", json={"statement": "unselected"})
+    def upload(name):
+        return client.post("documents", files={"document": (name, b"test")}).json()["document_id"]
+
+    request = dict(roadmap_id=upload("plan.md"), snapshot_id=upload("src.txt"),
+                   snapshot_version=1, roadmap_version=1, lines=[1], decision_ids=[decision_id])
+    with patch("app.api.reviews.create_llm_provider") as make:
+        model = make.return_value
+        model.generate.return_value = json.dumps({"findings":[dict(line=1, status="partial",
+            evidence=[1], reason="Check", next_step="Review", acceptance="test")]})
+        saved = client.post("reviews", json=request).json()
+        payload = str(model.generate.call_args)
+        assert "Read only" in payload and "unselected" not in payload
+        url = "decisions/" + decision_id
+        assert client.patch(url, json={"archived": True}).status_code == 200
+        assert client.post("reviews", json=request).status_code == 404
+        assert model.generate.call_count == 1
+        assert client.delete(url).status_code == 204
+        stored = client.get("reviews/" + saved["id"]).json()
+        assert stored["report"]["engineering_decisions"][0]["rationale"] == "Pilot"
+
+
+def test_decisions_stay_private(client):
+    record = client.post("decisions", json={"statement":"Private"}).json()
+    client.base_url = "http://testserver/api/v1/"
+    other = client.post("projects", json={"name":"Other"}).json()["id"]
+    path = "projects/" + other + "/decisions"
+    assert client.get(path).json() == []
+    assert client.delete(path + "/" + record["id"]).status_code == 404
+    assert client.patch(path + "/" + record["id"], json={"archived":True}).status_code == 404
+    assert client.delete("projects/test-project").status_code == 409

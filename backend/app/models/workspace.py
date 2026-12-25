@@ -87,3 +87,13 @@ class UsageWindow(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     hour: Mapped[int]
     used: Mapped[int]
+
+
+class ProjectDecision(Created, Base):
+    __tablename__ = "project_decisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
+    statement: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str] = mapped_column(Text)
+    archived: Mapped[bool] = mapped_column(default=False)

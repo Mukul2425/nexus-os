@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
+from app.models.workspace import ProjectDecision
 from app.models import Conversation, Document, Memory, Project, Review
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
@@ -67,7 +68,7 @@ def rename_project(data: ProjectName, project: OwnedProject, db: Database):
 
 @router.delete("/{project_id}", status_code=204)
 def remove_empty_project(project: OwnedProject, db: Database):
-    for model in (Conversation, Document, Memory, Review):
+    for model in (Conversation, Document, Memory, Review, ProjectDecision):
         if db.scalar(select(model.id).where(model.project_id == project.id).limit(1)):
             raise NexusException("PROJECT_NOT_EMPTY", "Remove project contents before deletion.", 409)
     from app.services.github import forget_project
