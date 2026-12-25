@@ -3,7 +3,10 @@ from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
+
+from app.models.workspace import ReviewTurn
+from app.services.discussion import Question, TurnView, ask, turns
 
 from app.api.auth import Database
 from app.core.exceptions import NexusException
@@ -75,5 +78,18 @@ def correct(review_id: str, data: Feedback, db: Database):
 
 @router.delete("/{review_id}", status_code=204)
 def remove(review_id: str, db: Database):
-    db.delete(owned_review(db, review_id))
+    review = owned_review(db, review_id)
+    db.execute(delete(ReviewTurn).where(ReviewTurn.review_id == review_id))
+    db.delete(review)
     db.commit()
+
+
+@router.get("/{review_id}/discussion", response_model=list[TurnView])
+def discussion(review_id: str, db: Database):
+    return turns(db, owned_review(db, review_id).id, 50)
+
+
+@router.post("/{review_id}/discussion", response_model=TurnView, status_code=201)
+def follow_up(review_id: str, data: Question, db: Database):
+    review = owned_review(db, review_id)
+    return ask(db, review, data.question, create_llm_provider())

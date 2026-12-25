@@ -29,6 +29,8 @@ def main():
 
         GeminiProvider.stream = stream
         def generate(self, messages, **options):
+            if messages[0].content.startswith("Answer questions about a saved"):
+                return json.dumps({"answer": "Check the saved implementation excerpt.", "lines": [1]})
             if messages[0].content.startswith("Review a bounded"):
                 data = json.loads(messages[-1].content)
                 return json.dumps({"findings": [

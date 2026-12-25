@@ -97,3 +97,13 @@ class ProjectDecision(Created, Base):
     statement: Mapped[str] = mapped_column(Text)
     rationale: Mapped[str] = mapped_column(Text)
     archived: Mapped[bool] = mapped_column(default=False)
+
+
+class ReviewTurn(Created, Base):
+    __tablename__ = "review_turns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    review_id: Mapped[str] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str] = mapped_column(Text)
+    lines: Mapped[list[int]] = mapped_column(JSON)

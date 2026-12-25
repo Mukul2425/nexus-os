@@ -133,3 +133,45 @@ def test_decisions_stay_private(client):
     assert client.delete(path + "/" + record["id"]).status_code == 404
     assert client.patch(path + "/" + record["id"], json={"archived":True}).status_code == 404
     assert client.delete("projects/test-project").status_code == 409
+
+
+def test_discussion_scope_history_and_delete(client, db):
+    from unittest.mock import patch
+    from app.models import Project
+    from app.models.workspace import ReviewTurn
+    db.add(Project(id="other", owner_id="test-user", name="Other"))
+    db.commit()
+    foreign = save(db, report(("Secret", "unknown")), "other")
+    review = save(db, report(("Local", "implemented")))
+    url = f"reviews/{review}/discussion"
+    with patch("app.api.reviews.create_llm_provider") as make:
+        assert client.post(f"reviews/{foreign}/discussion", json={"question":"test"}).status_code == 404
+        assert client.get(f"reviews/{foreign}/discussion").status_code == 404
+        make.assert_not_called()
+        model = make.return_value
+        model.generate.return_value = '{"answer":"Inspect evidence", "lines":[1,1]}'
+        for i in range(6):
+            result = client.post(url, json={"question": f"Question {i}"})
+            assert result.status_code == 201 and result.json()["lines"] == [1]
+        messages = str(model.generate.call_args)
+        assert "Secret" not in messages and "Question 0" not in messages
+        assert "Question 1" in messages and "Local" in messages
+        assert len(client.get(url).json()) == 6
+        model.generate.return_value = '{"answer":"Invalid", "lines":[99]}'
+        assert client.post(url, json={"question":"retry"}).status_code == 502
+        assert len(client.get(url).json()) == 6
+        assert client.delete(f"reviews/{review}").status_code == 204
+        assert db.query(ReviewTurn).count() == 0
+
+
+def test_follow_up_budget(client, db, monkeypatch):
+    from app.core.config import settings
+    from unittest.mock import patch
+    monkeypatch.setattr(settings, "HOURLY_OPERATIONS", 1)
+    url = "reviews/" + save(db, report(("A","partial"))) + "/discussion"
+    with patch("app.api.reviews.create_llm_provider") as make:
+        make.return_value.generate.return_value = '{"answer":"Unclear","lines":[]}'
+        assert client.post(url,json={"question":"Why?"}).status_code == 201
+        assert client.post(url,json={"question":"Again?"}).status_code == 429
+        assert client.get(url).status_code == 200
+        assert make.call_count == 1
