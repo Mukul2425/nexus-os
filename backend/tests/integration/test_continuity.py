@@ -1,0 +1,61 @@
+import pytest
+
+from app.models import Review
+from app.services.continuity import compare, key
+
+
+def report(*items, branch="main", sha="a", paths=None, roadmap="plan"):
+    return dict(roadmap={"id": roadmap, "name": "plan.md", "version": 1},
+                snapshot=dict(repository="team/example", name="team/example", branch=branch,
+                              sha=sha * 40, paths=paths or ["src/a.py"]),
+                decisions=[], findings=[
+                    dict(milestone=text, line=n, status=status, reason="test", evidence=[],
+                         next_step="Check " + text, acceptance="Verify " + text,
+                         decision="pending", note="") for n, (text, status) in enumerate(items, 1)])
+
+
+def save(db, data, project="test-project"):
+    review = Review(project_id=project, title="Demo", report=data)
+    db.add(review)
+    db.commit()
+    return review.id
+
+
+def test_compare_line_moves_and_tags(client, db):
+    first = save(db, report(("- [NX-1] Login", "partial"), ("2. Search", "missing")))
+    save(db, report(("Other", "partial"), branch="other"))
+    latest = save(db, report(("- [x] Search", "partial"), ("[NX-1] Sign in", "implemented"), sha="b"))
+    result = client.get(f"reviews/{latest}/comparison").json()
+    assert result["baseline"]["id"] == first
+    assert [row["previous_line"] for row in result["changes"]] == [2, 1]
+    assert result["current"]["revision"] == "b" * 40
+    assert client.get(f"reviews/{first}/comparison?baseline={latest}").status_code == 404
+
+
+def test_ambiguous_or_renamed_is_not_assumed_equal():
+    before = report(("A", "implemented"), ("A", "partial"), ("B", "partial"))
+    after = report(("a", "missing"), ("C", "partial"), paths=["different.py"])
+    result = compare(before, after)
+    assert result["files_changed"]
+    assert result["changes"][0]["ambiguous"]
+    assert [row["before"] for row in result["changes"]] == [None, None, "partial"]
+    assert key("[NX-1] New title") == key("- [ ] [nx-1] Old title")
+
+
+@pytest.mark.parametrize("other", [{"branch": "elsewhere"}, {"roadmap": "other"}])
+def test_no_incompatible_baseline(client, db, other):
+    first = save(db, report(("A", "partial"), **other))
+    latest = save(db, report(("A", "implemented")))
+    assert client.get(f"reviews/{latest}/comparison").json()["baseline"] is None
+    assert client.get(f"reviews/{latest}/comparison?baseline={first}").status_code == 404
+
+
+def test_cross_project_baseline_hidden(client, db):
+    from app.models import Project
+    db.add(Project(id="other", owner_id="test-user", name="Other"))
+    db.commit()
+    foreign = save(db, report(("private", "implemented")), "other")
+    current = save(db, report(("item", "unknown")))
+    assert client.get(f"reviews/{foreign}/comparison").status_code == 404
+    assert client.get(f"reviews/{current}/comparison?baseline={foreign}").status_code == 404
+    assert "private" not in client.get(f"reviews/{current}/comparison").text
