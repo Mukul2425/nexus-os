@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!app/
+!app/**
+!public/
+!public/**

@@ -1,0 +1,27 @@
+name: Private pilot
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: offline-ci
+      BETA_INVITE_CODE: ephemeral-ci-only
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up --build --wait
+      - name: Check invitation, session and persistence
+        run: |
+          python3 scripts/pilot_smoke.py create
+          docker compose down
+          docker compose run --rm --no-deps api python storage.py backup /data/workspace /data/checkpoint
+          docker compose run --rm --no-deps api python storage.py restore /data/checkpoint /data/recovered
+          docker compose run --rm --no-deps api sh -ec 'mv /data/workspace /data/original && mv /data/recovered /data/workspace'
+          docker compose up --wait
+          python3 scripts/pilot_smoke.py verify
+      - if: failure()
+        run: docker compose logs --tail=60
+      - if: always()
+        run: docker compose down
