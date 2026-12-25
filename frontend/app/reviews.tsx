@@ -1,3 +1,4 @@
+import type { Decision } from "./decisions";
 import { Comparison } from "./continuity";
 import { useState } from "react";
 import {
@@ -41,6 +42,7 @@ type Report = Summary & {
       branch?: string;
       paths?: string[];
     };
+    engineering_decisions?: Pick<Decision, "id" | "statement" | "rationale">[];
     decisions: string[];
   };
 };
@@ -54,7 +56,10 @@ function download(item: Report) {
     snapshot.sha
       ? `GitHub: ${snapshot.name} · ${snapshot.branch} @ ${snapshot.sha}\n\nSelected files: ${snapshot.paths?.join(", ")}`
       : `Snapshot: ${snapshot.name} v${snapshot.version}`,
-    ...decisions.map((m) => "Decision: " + m),
+    ...decisions.map((m) => "Memory: " + m),
+    ...(item.report.engineering_decisions || []).map(
+      (d) => "Decision: " + d.statement + " — " + d.rationale,
+    ),
     ...findings.flatMap((f) => [
       `## L${f.line} · ${f.milestone} (${f.status})`,
       f.reason,
@@ -192,6 +197,9 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
   const [lines, select] = useState<number[]>([]),
     [chosen, choose] = useState<string[]>([]);
   const docs = useData<Doc[]>(root + "documents");
+  const [included, include] = useState<string[]>([]);
+  const records = useData<Decision[]>(id === "new" ? root + "decisions" : null);
+  const active = records.data?.filter((d) => !d.archived) || [];
   const memories = useData<Memories>(root + "memories?limit=1000");
   const snapshot = docs.data?.find((d) => d.id === code);
   const roadmap = docs.data?.find((d) => d.id === plan);
@@ -204,6 +212,7 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
     history.error ||
     docs.error ||
     text.error ||
+    records.error ||
     memories.error ||
     saved.error;
   async function run() {
@@ -217,6 +226,7 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
           ? { selection }
           : { snapshot_id: code, snapshot_version: snapshot?.version }),
         lines,
+        decision_ids: included,
         memory_ids: chosen,
       },
     );
@@ -433,6 +443,35 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
               </div>
             </fieldset>
           )}
+          {active.length > 0 && (
+            <fieldset>
+              <legend>Engineering decisions · {included.length}/5</legend>
+              <div>
+                {active.map((d) => (
+                  <label key={d.id}>
+                    <input
+                      type="checkbox"
+                      checked={included.includes(d.id)}
+                      disabled={
+                        !included.includes(d.id) && included.length >= 5
+                      }
+                      onChange={(e) =>
+                        include(
+                          e.target.checked
+                            ? [...included, d.id]
+                            : included.filter((x) => x !== d.id),
+                        )
+                      }
+                    />
+                    <span>
+                      {d.statement}{" "}
+                      {d.rationale && <small>· {d.rationale}</small>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {!!memories.data?.total && (
             <fieldset>
               <legend>Include project memories · {chosen.length}/5</legend>
@@ -514,8 +553,13 @@ export default function Reviews({ root, id, go, selection }: ReviewProps) {
               Limited to the supplied snapshot. Check the cited lines before
               accepting recommendations.
             </small>
+            {report.engineering_decisions?.map((d) => (
+              <p key={d.id}>
+                <strong>Decision · {d.statement}</strong> {d.rationale}
+              </p>
+            ))}
             {report.decisions.map((m, i) => (
-              <p key={i}>Decision · {m}</p>
+              <p key={i}>Memory · {m}</p>
             ))}
           </section>
           <Comparison root={root} id={id} go={go} />

@@ -30,8 +30,9 @@ import Landscape from "./landscape";
 import { Library, MemoriesPanel } from "./library";
 import { Files, Brain } from "lucide-react";
 import Tasks from "./tasks";
+import Decisions from "./decisions";
 import Repository from "./repository";
-import { GitBranch } from "lucide-react";
+import { GitBranch, BookMarked } from "lucide-react";
 import Reviews from "./reviews";
 import { BookOpenCheck, Workflow } from "lucide-react";
 import Chat from "./chat";
@@ -42,6 +43,7 @@ const sections = [
   { key: "documents", label: "Documents", Icon: Files },
   { key: "memory", label: "Memory", Icon: Brain },
   { key: "tasks", label: "Tasks", Icon: Workflow },
+  { key: "decisions", label: "Decisions", Icon: BookMarked },
   { key: "repository", label: "GitHub", Icon: GitBranch },
   { key: "reviews", label: "Reviews", Icon: BookOpenCheck },
 ];
@@ -258,6 +260,8 @@ export default function Workspace({
             </div>
           ) : current.key === "tasks" ? (
             <Tasks {...props} />
+          ) : current.key === "decisions" ? (
+            <Decisions {...props} />
           ) : current.key === "repository" ? (
             <Repository {...props} />
           ) : current.key === "reviews" ? (

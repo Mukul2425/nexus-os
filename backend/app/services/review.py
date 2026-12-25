@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import NexusException
 from app.logging.logger import logger
 from app.models import Review
+from app.models.workspace import ProjectDecision
 from app.schemas.chat import ChatMessage
 from app.services.llm.provider import LLMProvider
 from app.services.memory.service import MemoryService
@@ -19,6 +20,7 @@ class RoadmapScope(BaseModel):
     roadmap_id: str
     roadmap_version: int
     lines: list[int] = Field(min_length=1, max_length=8)
+    decision_ids: list[str] = Field(default_factory=list, max_length=5)
     memory_ids: list[str] = Field(default_factory=list, max_length=5)
 
 
@@ -91,7 +93,17 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
     if not all(i in plan for i in data.lines):
         raise NexusException("INVALID_LINE", "Select nonempty roadmap lines.", 422)
     decisions = [MemoryService(db).get(mid).content for mid in data.memory_ids]
+    records = []
+    for item_id in dict.fromkeys(data.decision_ids):
+        item = db.get(ProjectDecision, item_id)
+        if not item or item.project_id != db.info["project_id"] or item.archived:
+            raise NexusException("NO_DECISION", "Decision unavailable. Refresh your selection.", 404)
+        records.append({"id": item.id, "statement": item.statement, "rationale": item.rationale})
     inputs = {"roadmap": {i: plan[i] for i in data.lines}, "snapshot": code, "decisions": decisions}
+    if records:
+        inputs["engineering_decisions"] = [
+            {"statement": item["statement"], "rationale": item["rationale"]} for item in records
+        ]
     if locations:
         inputs["file_starts"] = {n: loc["path"] for n, loc in locations.items()
                                  if n == 1 or loc["path"] != locations[n-1]["path"]}
@@ -143,6 +155,7 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
         logger.warning("invalid_review validation=%s", str(exc) if type(exc) is ValueError else type(exc).__name__)
         raise NexusException("INVALID_REVIEW", "The review had missing or invalid evidence. Retry.", 502) from exc
     review = Review(project_id=db.info["project_id"], title=(snapshot["name"] + " · " + revision["branch"])[:255] if revision else roadmap["name"], report={
+        "engineering_decisions": records,
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })
     db.add(review)
