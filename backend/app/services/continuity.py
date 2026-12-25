@@ -36,6 +36,29 @@ def summary(review):
                 roadmap_version=review.report["roadmap"]["version"])
 
 
+def transition(row, files_changed, same_revision):
+    before, after = row["before"], row["after"]
+    if row["ambiguous"]:
+        return "ambiguous"
+    if not after:
+        return "not reviewed"
+    if not before:
+        return "newly reviewed"
+    if before == after:
+        return "unchanged"
+    if "unknown" in (before, after):
+        return "evidence lost" if after == "unknown" else "evidence added"
+    if files_changed:
+        return "scope changed"
+    if same_revision:
+        return "reassessed"
+    if after == "implemented":
+        return "completed"
+    if before == "implemented" or after == "missing":
+        return "possible regression"
+    return "improved"
+
+
 def compare(before, after):
     if scope(before) != scope(after):
         raise NexusException("SCOPE_CHANGED", "Select the same roadmap and source branch or document.", 409)
@@ -55,8 +78,13 @@ def compare(before, after):
         if identity not in counts[1]:
             changes.append(dict(milestone=row["milestone"], line=None, before=row["status"],
                                 after=None, previous_line=row["line"], ambiguous=counts[0][identity] > 1))
-    return {"changes": changes,
-            "files_changed": set(before["snapshot"].get("paths", [])) != set(after["snapshot"].get("paths", []))}
+    a, b = before["snapshot"], after["snapshot"]
+    files_changed = set(a.get("paths", [])) != set(b.get("paths", []))
+    same_revision = (a.get("sha") or a.get("version")) == (b.get("sha") or b.get("version"))
+    for row in changes:
+        row["kind"] = transition(row, files_changed, same_revision)
+    return {"changes": changes, "files_changed": files_changed, "same_revision": same_revision,
+            "totals": Counter(row["kind"] for row in changes)}
 
 
 def comparison(db, current, baseline=None):
@@ -73,6 +101,8 @@ def comparison(db, current, baseline=None):
             raise NexusException("BASELINE_NOT_FOUND", "Choose an earlier compatible review.", 404)
     else:
         previous = next(iter(earlier), None)
-    result = compare(previous.report, current.report) if previous else {"changes": [], "files_changed": False}
+    result = compare(previous.report, current.report) if previous else {
+        "changes": [], "files_changed": False, "same_revision": False, "totals": {}
+    }
     return {**result, "current": summary(current), "baseline": summary(previous) if previous else None,
             "choices": [summary(r) for r in earlier]}

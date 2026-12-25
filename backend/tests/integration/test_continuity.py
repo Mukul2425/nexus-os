@@ -59,3 +59,37 @@ def test_cross_project_baseline_hidden(client, db):
     assert client.get(f"reviews/{foreign}/comparison").status_code == 404
     assert client.get(f"reviews/{current}/comparison?baseline={foreign}").status_code == 404
     assert "private" not in client.get(f"reviews/{current}/comparison").text
+
+
+@pytest.mark.parametrize("prior,now,expected", [
+    ("implemented", "missing", "possible regression"),
+    ("implemented", "partial", "possible regression"),
+    ("missing", "partial", "improved"),
+    ("partial", "implemented", "completed"),
+    ("partial", "unknown", "evidence lost"),
+    ("unknown", "implemented", "evidence added"),
+    ("unknown", "unknown", "unchanged"),
+])
+def test_track_status(prior, now, expected):
+    result = compare(report(("A", prior)), report(("A", now), sha="b"))
+    assert result["totals"] == {expected: 1}
+
+
+def test_no_regression_from_coverage_or_reassessment():
+    old = report(("A", "implemented"), ("B", "implemented"))
+    new = report(("A", "partial"), ("C", "partial"))
+    assert compare(old, new)["totals"] == {"reassessed": 1, "newly reviewed": 1, "not reviewed": 1}
+    new["snapshot"]["paths"] = ["src/b.py"]
+    assert compare(old, new)["changes"][0]["kind"] == "scope changed"
+
+
+def test_document_revisions_can_be_compared(client, db):
+    for version in [1, 2, 3]:
+        data = report(("Demo", "partial" if version == 1 else "implemented"))
+        data["snapshot"] = dict(id="doc", name="demo.txt", version=version)
+        current = save(db, data)
+        if version == 1:
+            first = current
+    result = client.get(f"reviews/{current}/comparison?baseline={first}").json()
+    assert result["baseline"]["revision"] == "v1"
+    assert result["totals"]["completed"] == 1
