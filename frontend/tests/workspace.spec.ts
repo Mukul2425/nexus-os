@@ -170,6 +170,8 @@ test("mobile navigation and project review layout", async ({ page }, info) => {
 test("choose a GitHub revision and disconnect", async ({ page }) => {
   await register(page, "maintainer");
   await createProject(page, "Demo");
+  await nav(page, "Documents");
+  await upload(page, "roadmap.md", "Implement demo");
   await nav(page, "GitHub");
   await page.getByLabel("Owner and repository").fill("team/demo");
   await page.getByRole("button", { name: "Connect repository" }).click();
@@ -177,8 +179,25 @@ test("choose a GitHub revision and disconnect", async ({ page }) => {
   await page.getByRole("button", { name: "Browse files" }).click();
   await page.getByLabel("src/demo.py").check();
   await expect(page.getByText(/1\/6 files/)).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Roadmap" })
+    .selectOption({ index: 1 });
+  await page.getByLabel("Implement demo").check();
+  await page.getByRole("button", { name: "Run review" }).click();
+  await expect(page.getByText(/team\/demo · develop/)).toBeVisible();
+  const report = page.url();
+  await nav(page, "GitHub");
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByLabel("Owner and repository")).toBeVisible();
+  await page.goto(report);
+  await page.reload();
+  await page.getByText(/Snapshot evidence/).click();
+  await expect(
+    page.getByRole("link", { name: "src/demo.py · L1" }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/team/demo/blob/" + "a".repeat(40) + "/src/demo.py#L1",
+  );
 });
 test("session bridge rejects foreign requests", async ({ request }) => {
   expect((await request.get("/api/projects")).status()).toBe(403);
