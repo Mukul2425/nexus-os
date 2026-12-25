@@ -2,10 +2,11 @@
 from collections import Counter
 import re
 
-from sqlalchemy import literal_column, select
+from sqlalchemy import func, literal_column, select
 
 from app.core.exceptions import NexusException
 from app.models import Review
+from app.models.workspace import ProjectDecision
 
 
 def ordered(db):
@@ -109,23 +110,55 @@ def prioritize(findings, changes):
     return [item for _, item in sorted(candidates, key=lambda c: c[0])[:3]]
 
 
-def comparison(db, current, baseline=None):
-    earlier = []
+def related(db, current):
+    roadmap, document, repo, branch = scope(current.report)
+    query = ordered(db).where(Review.report["roadmap"]["id"].as_string() == roadmap)
+    if document:
+        query = query.where(Review.report["snapshot"]["id"].as_string() == document)
+    else:
+        query = query.where(func.lower(Review.report["snapshot"]["repository"].as_string()) == repo,
+                            Review.report["snapshot"]["branch"].as_string() == branch)
     reached = False
-    for review in db.scalars(ordered(db)).yield_per(20):
+    for review in db.scalars(query).yield_per(10):
         if review.id == current.id:
             reached = True
         elif reached and scope(review.report) == scope(current.report):
-            earlier.append(review)
-    if baseline:
-        previous = next((r for r in earlier if r.id == baseline), None)
-        if not previous:
-            raise NexusException("BASELINE_NOT_FOUND", "Choose an earlier compatible review.", 404)
-    else:
-        previous = next(iter(earlier), None)
+            yield review
+
+
+def comparison(db, current, baseline=None):
+    earlier = []
+    previous = None
+    for review in related(db, current):
+        earlier.append(summary(review))
+        if (not baseline and not previous) or review.id == baseline:
+            previous = review
+    if baseline and not previous:
+        raise NexusException("BASELINE_NOT_FOUND", "Choose an earlier compatible review.", 404)
     result = compare(previous.report, current.report) if previous else {
         "changes": [], "files_changed": False, "same_revision": False, "totals": {}
     }
     result["actions"] = prioritize(current.report["findings"], result["changes"])
     return {**result, "current": summary(current), "baseline": summary(previous) if previous else None,
-            "choices": [summary(r) for r in earlier]}
+            "choices": earlier}
+
+
+def dashboard(db):
+    from itertools import islice
+
+    current = db.scalar(ordered(db).limit(1))
+    if not current:
+        return None
+    earlier = list(islice(related(db, current), 5))
+    report = current.report
+    delta = compare(earlier[0].report, report) if earlier else {"changes": [], "totals": {}}
+    trend = []
+    for item in [current, *earlier]:
+        rows = item.report["findings"]
+        trend.append({**summary(item), "counts": Counter(row["status"] for row in rows),
+                      "total": len(rows)})
+    decisions = db.scalar(select(func.count()).select_from(ProjectDecision).where(
+        ProjectDecision.project_id == db.info["project_id"], ProjectDecision.archived.is_(False)))
+    return {"trend": trend, "roadmap": report["roadmap"]["name"], "source": report["snapshot"]["name"],
+            "branch": report["snapshot"].get("branch"), "decisions": decisions,
+            "actions": prioritize(report["findings"], delta["changes"]), "totals": delta["totals"]}

@@ -11,7 +11,7 @@ from app.services.discussion import Question, TurnView, ask, turns
 from app.api.auth import Database
 from app.core.exceptions import NexusException
 from app.models import Review
-from app.services.continuity import comparison, ordered
+from app.services.continuity import comparison, ordered, dashboard
 from app.services.llm.factory import create_llm_provider
 from app.services.review import ReviewRequest, build_report
 
@@ -51,6 +51,11 @@ def run(data: ReviewRequest, db: Database):
 @router.get("", response_model=list[Summary])
 def history(db: Database):
     return db.scalars(ordered(db)).all()
+
+
+@router.get("/progress")
+def progress(db: Database):
+    return dashboard(db)
 
 
 @router.get("/{review_id}/comparison")

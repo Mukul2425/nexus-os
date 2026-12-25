@@ -26,6 +26,7 @@ import {
   type User,
   type SectionProps,
 } from "./api";
+import ProgressPanel from "./progress";
 import Landscape from "./landscape";
 import { Library, MemoriesPanel } from "./library";
 import { Files, Brain } from "lucide-react";
@@ -300,16 +301,7 @@ export default function Workspace({
                   New chat
                 </button>
               </div>
-              <div className="hero">
-                <Landscape />
-                <div>
-                  <div className="eyebrow">Project workspace</div>
-                  <h2>Review your progress</h2>
-                  <button onClick={() => go("reviews", "new")}>
-                    New review <ArrowUpRight />
-                  </button>
-                </div>
-              </div>
+              <ProgressPanel {...props} />
               <div className="grid-actions">
                 {sections.slice(1, 5).map(({ key, Icon, label }) => (
                   <button key={key} onClick={() => go(key)}>
