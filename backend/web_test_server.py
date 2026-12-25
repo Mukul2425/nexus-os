@@ -45,6 +45,19 @@ def main():
             embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])
 
 
+        from app.services import github
+        def fake_read(repo, token, suffix="", **params):
+            if not suffix:
+                return {"id": 1, "full_name": "team/demo", "default_branch": "main"}
+            if suffix == "/branches":
+                return [{"name": "develop", "commit": {"sha": "a" * 40}}]
+            if suffix == "/git/trees/" + "a" * 40:
+                return {"truncated": False, "tree": [dict(path="src/demo.py", mode="100644",
+                       type="blob", size=4, sha="b" * 40)]}
+            assert suffix == "/git/blobs/" + "b" * 40
+            return dict(sha="b" * 40, encoding="base64", content="dGVzdA==")
+
+        github.read = fake_read
         uvicorn.run(app, host="127.0.0.1", port=8219, log_level="warning")
 
 

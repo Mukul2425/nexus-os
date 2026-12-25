@@ -984,3 +984,23 @@ fieldset input {
     max-width: 200px;
   }
 }
+
+.content.repository {
+  max-width: 960px;
+  overflow-wrap: anywhere;
+}
+.repository fieldset small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.revision {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: #265548;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.revision svg {
+  width: 18px;
+}
