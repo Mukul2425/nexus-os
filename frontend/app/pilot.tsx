@@ -6,6 +6,7 @@ import type { Report } from "./reviews";
 type Observation = {
   rating: string;
   note: string;
+  evidence: Record<string, string>;
 };
 
 type Summary = Pick<Report, "title" | "id" | "created_at">;
@@ -59,6 +60,9 @@ export default function Pilot({ root, id, go }: SectionProps) {
           action.run(async () => {
             await api(path, "PUT", {
               rating: data.get("rating"), note: data.get("note"),
+              evidence: Object.fromEntries(item.report.findings
+                .map((f) => [f.line, data.get("evidence-" + f.line)])
+                .filter(([, verdict]) => verdict)),
             });
             finish();
           });
@@ -69,6 +73,40 @@ export default function Pilot({ root, id, go }: SectionProps) {
               <button type="button" onClick={() => go("reviews", id)}>Open report <ArrowUpRight /></button>
             </div>
             <small>{item.report.sample && "Sample data · "}{when(item.created_at)} · {item.report.findings.length} findings</small>
+          </section>
+          <section className="panel box stack">
+            <div>
+              <h2>Check the evidence</h2>
+              <p>Does the cited code support the status and explanation? Leave unchecked items blank.</p>
+            </div>
+            {item.report.findings.map((f) => (
+              <article key={f.line} className="pilotFinding">
+                <div className="stack">
+                  <div className="row wrap">
+                    <span className={"badge " + f.status}>{f.status}</span>
+                    <strong>L{f.line} · {f.milestone}</strong>
+                  </div>
+                  <p>{f.reason}</p>
+                  {f.evidence.map((e) => (
+                    <div key={e.line}>
+                      {e.url ? <a className="revision" href={e.url} target="_blank" rel="noreferrer">{e.path} · L{e.source_line}</a>
+                        : <small>Snapshot · L{e.line}</small>}
+                      <pre>{e.text}</pre>
+                    </div>
+                  ))}
+                </div>
+                {f.evidence.length ? (
+                  <label>Evidence for line {f.line}
+                    <select name={"evidence-" + f.line} defaultValue={feedback.data?.evidence[f.line] || ""}>
+                      <option value="">Unchecked</option>
+                      <option value="supported">Supports finding</option>
+                      <option value="insufficient">Insufficient</option>
+                      <option value="contradicted">Contradicts finding</option>
+                    </select>
+                  </label>
+                ) : <small>No cited lines to check</small>}
+              </article>
+            ))}
           </section>
           <section className="panel box stack">
             <h2>Review feedback</h2>
