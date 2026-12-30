@@ -43,7 +43,7 @@ def ready(db: auth.Database):
     from app.services.memory.vector_store import collection as memories
 
     try:
-        if db.scalar(text("SELECT version_num FROM alembic_version")) != "150":
+        if db.scalar(text("SELECT version_num FROM alembic_version")) != "160":
             raise ValueError
         documents.count()
         memories.count()

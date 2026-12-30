@@ -73,6 +73,7 @@ class Review(Created, Base):
     __tablename__ = "reviews"
     __table_args__ = (Index("uq_review_request", "project_id", "request_key", unique=True),)
 
+    pilot: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     request_key: Mapped[str | None] = mapped_column(String(36))
     request_hash: Mapped[str | None] = mapped_column(String(64))
 

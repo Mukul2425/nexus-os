@@ -1,0 +1,101 @@
+import { ArrowUpRight, ChevronRight, ClipboardCheck, Trash2 } from "lucide-react";
+import { api, useAction, useData, type SectionProps } from "./api";
+import { Loading, when } from "./ui";
+import type { Report } from "./reviews";
+
+type Observation = {
+  rating: string;
+  note: string;
+};
+
+type Summary = Pick<Report, "title" | "id" | "created_at">;
+
+export default function Pilot({ root, id, go }: SectionProps) {
+  const url = root + "reviews";
+  const index = useData<Summary[]>(!id ? url : null);
+  const saved = useData<Report>(id ? url + "/" + id : null);
+  const path = url + "/" + id + "/pilot";
+  const feedback = useData<Observation | null>(id ? path : null);
+  const action = useAction();
+  const issue = index.error || saved.error || feedback.error || action.error;
+  const item = saved.data;
+  function finish() {
+    go("pilot");
+  }
+  return (
+    <div className="stack">
+      <header className="row between wrap">
+        <h1>{id ? "Evaluate review" : "Private pilot"}</h1>
+        {id && <button onClick={finish}>Pilot overview</button>}
+      </header>
+      {issue && <p role="alert" className="error">{issue}</p>}
+      {!id ? (
+        <>
+          <section className="panel box stack">
+            <div className="eyebrow">Getting started</div>
+            <h2>Does Nexus help you choose the next task?</h2>
+            <p>Time a review with your usual tools. Then try Nexus on a comparable change. Include the time you spend checking evidence and correcting mistakes.</p>
+            <div className="row between wrap">
+              <small>Optional feedback stays in your project. Nothing is sent to the model.</small>
+              <button className="primary" onClick={() => go("reviews", "new")}>New review <ArrowUpRight /></button>
+            </div>
+          </section>
+          <section className="panel">
+            <header><h2>Choose a review to evaluate</h2></header>
+            {!index.data ? !issue && <Loading /> : !index.data.length ? (
+              <p className="box">Save your first review to start collecting feedback.</p>
+            ) : index.data.map((r) => (
+              <button key={r.id} className="listRow" onClick={() => go("pilot", r.id)}>
+                <ClipboardCheck /><span className="clip">{r.title}</span>
+                <small>{when(r.created_at)}</small><ChevronRight />
+              </button>
+            ))}
+          </section>
+        </>
+      ) : item && feedback.data !== undefined ? (
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          action.run(async () => {
+            await api(path, "PUT", {
+              rating: data.get("rating"), note: data.get("note"),
+            });
+            finish();
+          });
+        }}>
+          <section className="panel box stack">
+            <div className="row between wrap">
+              <h2>{item.title}</h2>
+              <button type="button" onClick={() => go("reviews", id)}>Open report <ArrowUpRight /></button>
+            </div>
+            <small>{item.report.sample && "Sample data · "}{when(item.created_at)} · {item.report.findings.length} findings</small>
+          </section>
+          <section className="panel box stack">
+            <h2>Review feedback</h2>
+            <label>How useful was this review?
+              <select required name="rating" defaultValue={feedback.data?.rating || ""}>
+                <option value="">Choose a rating</option>
+                <option value="helpful">Helpful</option>
+                <option value="mixed">Mixed</option>
+                <option value="unhelpful">Unhelpful</option>
+              </select>
+            </label>
+            <label>Private feedback
+              <textarea name="note" maxLength={1000} rows={3} defaultValue={feedback.data?.note}
+                placeholder="What helped you decide? What did you need to correct?" />
+            </label>
+            <small>Stored with this review. Excluded from model prompts and Markdown exports.</small>
+            <div className="row between wrap">
+              <button className="primary" disabled={action.busy}>Save evaluation</button>
+              {feedback.data && <button type="button" className="danger" disabled={action.busy}
+                onClick={() => confirm("Remove this evaluation? The report will stay saved.") &&
+                  action.run(async () => { await api(path, "DELETE"); finish(); })}>
+                <Trash2 /> Delete evaluation
+              </button>}
+            </div>
+          </section>
+        </form>
+      ) : !issue && <Loading />}
+    </div>
+  );
+}

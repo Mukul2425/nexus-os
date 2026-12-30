@@ -98,7 +98,7 @@ def test_continuity_upgrade_from_130(tmp_path, monkeypatch):
     command.upgrade(config, "head")
     command.check(config)
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("150",)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("160",)
         assert db.execute("SELECT project_id, report FROM reviews").fetchone() == ("project", original)
         assert db.execute("SELECT used FROM usage_windows").fetchone() == (5,)
         assert not db.execute("PRAGMA foreign_key_check").fetchall()

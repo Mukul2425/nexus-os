@@ -568,6 +568,7 @@ export default function Reviews({
                   Review branch again
                 </button>
               )}
+              <button onClick={() => go("pilot", id)}>Evaluate review</button>
               <button onClick={() => download(saved.data!)}>
                 <Download />
                 Export Markdown

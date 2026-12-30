@@ -37,6 +37,8 @@ import { GitBranch, BookMarked } from "lucide-react";
 import Reviews from "./reviews";
 import { BookOpenCheck, Workflow } from "lucide-react";
 import Chat from "./chat";
+import Pilot from "./pilot";
+import { ClipboardCheck } from "lucide-react";
 
 const sections = [
   { key: "overview", label: "Overview", Icon: LayoutGrid },
@@ -46,6 +48,7 @@ const sections = [
   { key: "tasks", label: "Tasks", Icon: Workflow },
   { key: "decisions", label: "Decisions", Icon: BookMarked },
   { key: "repository", label: "GitHub", Icon: GitBranch },
+  { key: "pilot", label: "Pilot", Icon: ClipboardCheck },
   { key: "reviews", label: "Reviews", Icon: BookOpenCheck },
 ];
 export default function Workspace({
@@ -297,6 +300,8 @@ export default function Workspace({
             <Decisions {...props} />
           ) : current.key === "repository" ? (
             <Repository {...props} key={id} />
+          ) : current.key === "pilot" ? (
+            <Pilot {...props} key={id} />
           ) : current.key === "reviews" ? (
             <Reviews {...props} key={id} />
           ) : current.key === "documents" ? (
