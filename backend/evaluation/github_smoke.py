@@ -31,7 +31,7 @@ def main():
 
         with (TestClient(app, base_url="http://testserver/api/v1/") as client,
               patch("google.genai.models.Models.embed_content",
-                    return_value=SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])),
+                    side_effect=lambda **kw: SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3]) for _ in kw["contents"]])),
               patch("app.api.repository.create_llm_provider") as provider):
             provider.return_value.generate.side_effect = locate_registration
             credentials = {"username": "demo", "password": secrets.token_urlsafe(24)}

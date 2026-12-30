@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
+from sqlalchemy.orm import load_only
 
 from app.models.workspace import ReviewTurn
 from app.services.discussion import Question, TurnView, ask, turns
@@ -51,7 +52,7 @@ def run(data: ReviewRequest, db: Database, identity: Identity):
 
 @router.get("", response_model=list[Summary])
 def history(db: Database):
-    return db.scalars(ordered(db)).all()
+    return db.scalars(ordered(db).options(load_only(Review.id, Review.title, Review.created_at))).all()
 
 
 @router.get("/progress")
