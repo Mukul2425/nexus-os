@@ -1,10 +1,14 @@
 import { ArrowUpRight, ChevronRight, ClipboardCheck, Trash2 } from "lucide-react";
 import { api, useAction, useData, type SectionProps } from "./api";
 import { Loading, when } from "./ui";
+import PilotResults from "./pilot-results";
 import type { Report } from "./reviews";
 
 type Observation = {
   rating: string;
+  usual_minutes: number | null;
+  nexus_minutes: number | null;
+  acted: boolean;
   note: string;
   evidence: Record<string, string>;
   context: Record<string, string>;
@@ -51,6 +55,7 @@ export default function Pilot({ root, id, go }: SectionProps) {
               <button className="primary" onClick={() => go("reviews", "new")}>New review <ArrowUpRight /></button>
             </div>
           </section>
+          <PilotResults url={url} />
           <section className="panel">
             <header><h2>Choose a review to evaluate</h2></header>
             {!index.data ? !issue && <Loading /> : !index.data.length ? (
@@ -70,6 +75,9 @@ export default function Pilot({ root, id, go }: SectionProps) {
           action.run(async () => {
             await api(path, "PUT", {
               rating: data.get("rating"), note: data.get("note"),
+              acted: data.has("acted"),
+              usual_minutes: data.get("usual") ? Number(data.get("usual")) : null,
+              nexus_minutes: data.get("nexus") ? Number(data.get("nexus")) : null,
               context: Object.fromEntries(context.map(({ key }) => [key, data.get(key)])
                 .filter(([, impact]) => impact)),
               evidence: Object.fromEntries(item.report.findings
@@ -158,10 +166,24 @@ export default function Pilot({ root, id, go }: SectionProps) {
                 <option value="unhelpful">Unhelpful</option>
               </select>
             </label>
+            <label className="row">
+              <input type="checkbox" name="acted" defaultChecked={feedback.data?.acted} />
+              I acted on a suggested next step
+            </label>
+            <p>Optional timing · Enter both times in whole minutes, from opening the project to choosing a task. Include verification and corrections.</p>
+            <div className="row wrap">
+              <label>Usual process (min)
+                <input name="usual" type="number" min="1" max="1440" defaultValue={feedback.data?.usual_minutes ?? ""} />
+              </label>
+              <label>With Nexus (min)
+                <input name="nexus" type="number" min="1" max="1440" defaultValue={feedback.data?.nexus_minutes ?? ""} />
+              </label>
+            </div>
             <label>Private feedback
               <textarea name="note" maxLength={1000} rows={3} defaultValue={feedback.data?.note}
                 placeholder="What helped you decide? What did you need to correct?" />
             </label>
+            {action.error && <p className="error">{action.error}</p>}
             <small>Stored with this review. Excluded from model prompts and Markdown exports.</small>
             <div className="row between wrap">
               <button className="primary" disabled={action.busy}>Save evaluation</button>

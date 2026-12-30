@@ -56,6 +56,12 @@ def history(db: Database):
     return db.scalars(ordered(db).options(load_only(Review.id, Review.title, Review.created_at))).all()
 
 
+@router.get("/pilot-summary")
+def pilot_summary(db: Database):
+    from app.services.pilot_metrics import overview
+    return overview(db)
+
+
 @router.get("/progress")
 def progress(db: Database):
     return dashboard(db)

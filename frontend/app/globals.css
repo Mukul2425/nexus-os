@@ -1191,3 +1191,26 @@ fieldset input {
 @media (max-width: 760px) {
   .pilotFinding { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
+
+.pilotResults { background: linear-gradient(120deg, #fff 55%, #fcf3e6); }
+.pilotStats, .pilotDetails {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.pilotStats {
+  border-block: 1px solid var(--line);
+  padding: 18px 0;
+}
+.pilotStats > div { display: grid; gap: 5px; align-content: start; }
+.pilotStats strong {
+  font: 750 32px/1.15 var(--display);
+  letter-spacing: -0.045em;
+  color: #21695a;
+}
+.pilotDetails { font-size: 13px; }
+.pilot input[type=checkbox] { width: 16px; height: 16px; }
+@media (max-width: 760px) {
+  .pilotStats, .pilotDetails { grid-template-columns: 1fr; gap: 14px; }
+  .pilotStats strong { font-size: 25px; }
+}
