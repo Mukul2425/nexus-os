@@ -37,7 +37,7 @@ from app.main import app
 @pytest.fixture(autouse=True)
 def offline_services(monkeypatch):
     def embed(*args, **kwargs):
-        return SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])
+        return SimpleNamespace(embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3]) for _ in kwargs["contents"]])
 
     def block_network(*args, **kwargs):
         pytest.fail("Unexpected network call in offline suite")

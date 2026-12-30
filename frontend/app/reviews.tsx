@@ -205,11 +205,11 @@ export default function Reviews({
     [code, setCode] = useState("");
   const [lines, select] = useState<number[]>([]),
     [chosen, choose] = useState<string[]>([]);
-  const docs = useData<Doc[]>(root + "documents");
+  const docs = useData<Doc[]>(id === "new" ? root + "documents" : null);
   const [included, include] = useState<string[]>([]);
   const records = useData<Decision[]>(id === "new" ? root + "decisions" : null);
   const active = records.data?.filter((d) => !d.archived) || [];
-  const memories = useData<Memories>(root + "memories?limit=1000");
+  const memories = useData<Memories>(id === "new" ? root + "memories?limit=1000" : null);
   const snapshot = docs.data?.find((d) => d.id === code);
   const roadmap = docs.data?.find((d) => d.id === plan);
   const text = useData<Revision>(

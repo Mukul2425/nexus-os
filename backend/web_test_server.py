@@ -50,7 +50,7 @@ def main():
         GeminiProvider.generate = generate
         GeminiProvider.generate_with_tools = lambda *a, **kw: LLMResponse(text="Task completed.")
         client.models.embed_content = lambda **kw: SimpleNamespace(
-            embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3])])
+            embeddings=[SimpleNamespace(values=[0.1, 0.2, 0.3]) for _ in kw["contents"]])
 
 
         from app.services import github
