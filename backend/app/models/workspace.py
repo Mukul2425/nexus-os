@@ -32,6 +32,15 @@ class LoginSession(Base):
 
 
 class Project(Created, Base):
+    @staticmethod
+    def demo_id(owner):
+        from uuid import NAMESPACE_URL, uuid5
+        return str(uuid5(NAMESPACE_URL, "nexus-os/demo/" + owner))
+
+    @property
+    def demo(self):
+        return self.id == self.demo_id(self.owner_id)
+
     __tablename__ = "projects"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)

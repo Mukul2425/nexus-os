@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 export type User = { id: string; username: string };
-export type Project = { id: string; name: string; created_at: string };
+export type Project = { demo: boolean; id: string; name: string; created_at: string };
 export class RequestError extends Error {
   constructor(
     message: string,

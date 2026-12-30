@@ -20,6 +20,7 @@ class ProjectName(BaseModel):
 
 
 class ProjectView(BaseModel):
+    demo: bool
     id: str
     name: str
     created_at: datetime
@@ -55,6 +56,12 @@ def create_project(data: ProjectName, db: Database, identity: Identity):
 def list_projects(db: Database, identity: Identity):
     return db.scalars(select(Project).where(Project.owner_id == identity.user_id)
                       .order_by(Project.created_at.desc(), Project.id)).all()
+
+
+@router.post("/demo", response_model=ProjectView)
+def demo_project(db: Database, identity: Identity):
+    from app.services.demo import open_demo
+    return open_demo(db, identity.user_id)
 
 
 @router.get("/{project_id}", response_model=ProjectView)

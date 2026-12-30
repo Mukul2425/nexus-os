@@ -99,6 +99,15 @@ export default function Workspace({
     show("");
     drawer(false);
   };
+  const demoButton = (
+    <button disabled={action.busy} onClick={() => action.run(async () => {
+      const demo = await api<Project>("projects/demo", "POST");
+      projects.reload();
+      select(demo.id);
+    })}>
+      <BookOpenCheck /> Explore demo
+    </button>
+  );
   const props: SectionProps = {
     draft: (item) => {
       setDraft({
@@ -269,10 +278,13 @@ export default function Workspace({
                   Keep conversations, documents and decisions together in a
                   private workspace.
                 </p>
+                <div className="row wrap">
                 <button className="primary" onClick={() => show("New project")}>
                   <Plus />
                   New project
                 </button>
+                {demoButton}
+                </div>
               </Empty>
             </div>
           ) : current.key === "tasks" ? (
@@ -301,6 +313,12 @@ export default function Workspace({
                   New chat
                 </button>
               </div>
+              {project.demo && (
+                <div className="panel box">
+                  <div className="eyebrow">Guided demo · Sample data</div>
+                  <p>Open the latest review, compare the two versions and draft a task for a missing feature. These steps use no AI quota.</p>
+                </div>
+              )}
               <ProgressPanel {...props} />
               <div className="grid-actions">
                 {sections.slice(1, 5).map(({ key, Icon, label }) => (
@@ -369,6 +387,7 @@ export default function Workspace({
                 <Plus />
                 New project
               </button>
+              {!projects.data?.some((p) => p.demo) && demoButton}
             </div>
           ) : (
             <form

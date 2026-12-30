@@ -8,7 +8,7 @@ async function register(page: Page, name: string) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeAttached();
 }
-test("registration, restore, logout and login", async ({ page }) => {
+test("registration, restore, logout, login and guided demo", async ({ page }, info) => {
   await register(page, "sample");
   const cookie = (await page.context().cookies()).find(
     (c) => c.name === "nexus_session",
@@ -20,7 +20,16 @@ test("registration, restore, logout and login", async ({ page }) => {
   await page.getByPlaceholder("Your password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.setViewportSize({ width: 1400, height: 1030 });
+  await page.getByRole("button", { name: "Explore demo" }).click();
+  await expect(page.getByText("Offline trips.md")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("demo.png") });
+  await page.getByRole("button", { name: "Open review" }).click();
+  await expect(page.getByText("Compare with")).toBeVisible();
+  await page.getByRole("button", { name: "Draft task" }).first().click();
+  await expect(page.locator("textarea")).toHaveValue(/conflict warning/);
 });
+
 async function createProject(page: Page, name: string) {
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Project name").fill(name);

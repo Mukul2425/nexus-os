@@ -34,6 +34,7 @@ type Finding = {
 };
 export type Report = Summary & {
   report: {
+    sample?: boolean;
     findings: Finding[];
     roadmap: Doc;
     snapshot: {
@@ -51,7 +52,7 @@ export type Report = Summary & {
 function download(item: Report) {
   const { findings, roadmap, snapshot, decisions } = item.report;
   const markdown = [
-    "# Project review",
+    item.report.sample ? "# Sample project review" : "# Project review",
     item.created_at,
     `Roadmap: ${roadmap.name} v${roadmap.version}`,
     snapshot.sha
@@ -560,7 +561,7 @@ export default function Reviews({
           <section className="panel box stack">
             <div className="row between wrap">
               <h2>
-                {report.roadmap.name} · v{report.roadmap.version}
+                {report.sample && "Sample data · "}{report.roadmap.name} · v{report.roadmap.version}
               </h2>
               {report.snapshot.sha && (
                 <button onClick={() => go("repository", saved.data!.id)}>
