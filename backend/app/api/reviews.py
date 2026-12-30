@@ -8,7 +8,8 @@ from sqlalchemy import delete, select
 from app.models.workspace import ReviewTurn
 from app.services.discussion import Question, TurnView, ask, turns
 
-from app.api.auth import Database
+from app.api.auth import Database, Identity
+from app.services.submission import submit
 from app.core.exceptions import NexusException
 from app.models import Review
 from app.services.continuity import comparison, ordered, dashboard
@@ -44,8 +45,8 @@ def owned_review(db, review_id):
 
 
 @router.post("", response_model=Result, status_code=201)
-def run(data: ReviewRequest, db: Database):
-    return build_report(db, data, create_llm_provider())
+def run(data: ReviewRequest, db: Database, identity: Identity):
+    return submit(db, identity, data, lambda: build_report(db, data, create_llm_provider()))
 
 
 @router.get("", response_model=list[Summary])

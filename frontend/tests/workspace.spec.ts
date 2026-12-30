@@ -122,7 +122,18 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByText("New review").click();
   await page.getByText("Load Nexus example").click();
   await page.getByLabel(/Keep GitHub read only/).check();
+  let originalId = "";
+  await page.route("**/api/projects/*/reviews", async (route) => {
+    if (route.request().method() !== "POST" || originalId)
+      return route.continue();
+    const response = await route.fetch();
+    originalId = (await response.json()).id;
+    await route.abort("failed");
+  });
   await page.getByText("Run review").click();
+  await page.getByText("Retry review").click();
+  await expect(page).toHaveURL(new RegExp(originalId + "$"));
+  expect(originalId).toBeTruthy();
   await expect(
     page.getByText("Decision · Keep GitHub read only"),
   ).toBeVisible();

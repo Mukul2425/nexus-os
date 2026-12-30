@@ -1,7 +1,7 @@
 import type { Decision } from "./decisions";
 import { Discussion } from "./discussion";
 import { Comparison } from "./continuity";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -224,21 +224,27 @@ export default function Reviews({
     records.error ||
     memories.error ||
     saved.error;
+  const pending = useRef<{ input: string; key: string } | null>(null);
   async function run() {
+    const params = {
+      roadmap_id: plan,
+      roadmap_version: roadmap?.version,
+      ...(selection
+        ? { selection }
+        : { snapshot_id: code, snapshot_version: snapshot?.version }),
+      lines,
+      decision_ids: included,
+      memory_ids: chosen,
+    };
+    const input = JSON.stringify(params);
+    if (pending.current?.input !== input)
+      pending.current = { input, key: crypto.randomUUID() };
     const report = await api<Report>(
       selection ? root + "repository/reviews" : url,
       "POST",
-      {
-        roadmap_id: plan,
-        roadmap_version: roadmap?.version,
-        ...(selection
-          ? { selection }
-          : { snapshot_id: code, snapshot_version: snapshot?.version }),
-        lines,
-        decision_ids: included,
-        memory_ids: chosen,
-      },
+      { ...params, request_key: pending.current.key },
     );
+    pending.current = null;
     go("reviews", report.id);
   }
   const [upload, setUpload] = useState<File>();
@@ -541,7 +547,11 @@ export default function Reviews({
               (!selection && plan === code)
             }
           >
-            {action.busy ? "Processing sources…" : "Run review"}
+            {action.busy
+              ? "Processing sources…"
+              : action.error && pending.current
+                ? "Retry review"
+                : "Run review"}
             <ArrowRight />
           </button>
         </form>

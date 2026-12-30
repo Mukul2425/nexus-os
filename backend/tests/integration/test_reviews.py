@@ -69,3 +69,29 @@ def test_missing_requires_explicit_negative_evidence(client, evidence):
         result = client.post("/reviews", json=data).json()["report"]["findings"][0]
     assert result["status"] == "unknown"
     assert not result["evidence"]
+
+
+def test_lost_response_reuses_report_without_new_charge(client, db):
+    from uuid import uuid4
+    from app.services.budget import usage
+    data = dict(inputs(client), request_key=str(uuid4()))
+    with patch("app.api.reviews.create_llm_provider") as make:
+        model = make.return_value
+        model.generate.side_effect = ['{}', json.dumps({"findings": [finding()]})]
+        initial = client.post("reviews", json=data)
+        assert initial.status_code == 201
+        used = usage(db,"test-user")["used"]
+        assert client.post("reviews", json=data).json() == initial.json()
+        assert client.post("reviews", json=dict(data, lines=[2])).status_code == 409
+        assert usage(db,"test-user")["used"] == used
+        assert model.generate.call_count == 2
+        assert len(client.get("reviews").json()) == 1
+
+
+def test_invalid_response_stops_after_single_retry(client):
+    data = inputs(client)
+    with patch("app.api.reviews.create_llm_provider") as make:
+        make.return_value.generate.return_value = "{}"
+        assert client.post("reviews", json=data).status_code == 502
+        assert make.return_value.generate.call_count == 2
+        assert client.get("reviews").json() == []
