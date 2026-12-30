@@ -18,6 +18,8 @@ def reserve(db, user_id, method, resource):
         ("POST", "reviews"), ("GET", "repository/branches")
     }:
         return
+    if settings.DEMO_ONLY:
+        raise NexusException("DEMO_ONLY", "External operations are disabled in this local demo.", 403)
     hour = int(time.time()) // 3600
     window = UsageWindow
     limit = settings.HOURLY_OPERATIONS

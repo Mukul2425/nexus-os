@@ -18,3 +18,18 @@ def test_demo_is_private_and_reopens_without_usage(client):
     client.headers["Authorization"] = "Bearer " + token
     assert client.get(root).status_code == 404
     assert client.post("projects/demo").json()["id"] != demo["id"]
+
+
+def test_demo_mode_blocks_provider_routes_before_reserving(client, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "DEMO_ONLY", True)
+    for method, path in [("POST", "chat"), ("POST", "chat/stream"), ("POST", "documents"),
+                         ("POST", "memories"), ("POST", "agent/run"), ("PUT", "repository"),
+                         ("GET", "repository/branches"), ("POST", "repository/tree"),
+                         ("POST", "reviews/example/discussion")]:
+        response = client.request(method, path)
+        assert response.status_code == 403, path
+    client.base_url = "http://testserver/api/v1/"
+    root = "projects/" + client.post("projects/demo").json()["id"]
+    assert client.get(root + "/reviews/progress").status_code == 200
+    assert client.get("auth/usage").json()["used"] == 0

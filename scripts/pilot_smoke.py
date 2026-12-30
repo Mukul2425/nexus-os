@@ -12,7 +12,7 @@ credentials = {"username": "ci-check", "password": "Isolated CI fixture only"}
 
 
 def call(path, payload=None):
-    data = json.dumps(payload).encode() if payload else None
+    data = json.dumps(payload).encode() if payload is not None else None
     req = Request(origin + "/api/" + path, data=data, headers={
         "X-Nexus-Client": "workspace", "Content-Type": "application/json", "Origin": origin})
     with browser.open(req, timeout=10) as res:
@@ -33,8 +33,21 @@ call("auth/login", credentials)
 assert call("auth/me")["username"] == credentials["username"]
 if sys.argv[1] == "create":
     call("projects", {"name": "Restore check"})
-assert [p["name"] for p in call("projects")] == ["Restore check"]
-path = "projects/" + call("projects")[0]["id"] + "/decisions"
+    call("projects/demo", {})
+projects = call("projects")
+assert len(projects) == 2
+demo = "projects/" + next(p["id"] for p in projects if p["demo"])
+progress = call(demo + "/reviews/progress")
+assert len(progress["trend"]) == 2 and progress["totals"]["completed"] == 1
+assert call("auth/usage")["used"] == 0
+if os.getenv("DEMO_ONLY") == "true":
+    try:
+        call(demo + "/repository/branches")
+    except HTTPError as exc:
+        assert exc.code == 403 and json.load(exc)["error"]["code"] == "DEMO_ONLY"
+    else:
+        raise AssertionError("Demo must block external operations")
+path = "projects/" + next(p["id"] for p in projects if p["name"] == "Restore check") + "/decisions"
 if sys.argv[1] == "create":
     call(path, {"statement": "Keep the pilot local", "rationale": "Control costs"})
 assert [d["statement"] for d in call(path)] == ["Keep the pilot local"]

@@ -3,6 +3,7 @@ services:
     build: ./backend
     environment:
       ENVIRONMENT: beta
+      DEMO_ONLY: ${DEMO_ONLY:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY}
       BETA_INVITE_CODE: ${BETA_INVITE_CODE:?Set BETA_INVITE_CODE}
       DATABASE_URL: sqlite:////data/workspace/nexus.db
