@@ -1,0 +1,341 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "results": [
+    {
+      "repo": "Mukul2425/nexus-os",
+      "path": "backend/app/api/auth.py",
+      "sha": "8affeada67442457e5a1c2a683abde008483de19",
+      "error": null,
+      "rows": [
+        {
+          "line": 1,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            116,
+            117,
+            120,
+            121
+          ]
+        },
+        {
+          "line": 2,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 3,
+          "expected": "partial",
+          "actual": "partial",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            78,
+            80
+          ]
+        },
+        {
+          "line": 4,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 5,
+          "expected": "missing",
+          "actual": "missing",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            123
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "Mukul2425/nexus-os",
+      "path": "backend/app/api/auth.py",
+      "sha": "fdb8a6f4b0f548719578da101919955f14b10a77",
+      "error": "INVALID_REVIEW",
+      "rows": [
+        {
+          "line": 1,
+          "expected": "implemented",
+          "actual": "no result",
+          "correct": false,
+          "grounded": false,
+          "references": []
+        },
+        {
+          "line": 2,
+          "expected": "implemented",
+          "actual": "no result",
+          "correct": false,
+          "grounded": false,
+          "references": []
+        },
+        {
+          "line": 3,
+          "expected": "implemented",
+          "actual": "no result",
+          "correct": false,
+          "grounded": false,
+          "references": []
+        },
+        {
+          "line": 4,
+          "expected": "unknown",
+          "actual": "no result",
+          "correct": false,
+          "grounded": false,
+          "references": []
+        },
+        {
+          "line": 5,
+          "expected": "missing",
+          "actual": "no result",
+          "correct": false,
+          "grounded": false,
+          "references": []
+        }
+      ]
+    },
+    {
+      "repo": "pallets/flask",
+      "path": "src/flask/__init__.py",
+      "sha": "293041a290178dc1d526075372960c3ca589d366",
+      "error": null,
+      "rows": [
+        {
+          "line": 1,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            7
+          ]
+        },
+        {
+          "line": 2,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            46,
+            60
+          ]
+        },
+        {
+          "line": 3,
+          "expected": "partial",
+          "actual": "partial",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            38
+          ]
+        },
+        {
+          "line": 4,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 5,
+          "expected": "missing",
+          "actual": "missing",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            62
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "pallets/flask",
+      "path": "src/flask/__init__.py",
+      "sha": "d22bfcd4cfe3b93daddfce8521f77447ca8d6b84",
+      "error": null,
+      "rows": [
+        {
+          "line": 1,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            3
+          ]
+        },
+        {
+          "line": 2,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 3,
+          "expected": "partial",
+          "actual": "partial",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            34
+          ]
+        },
+        {
+          "line": 4,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 5,
+          "expected": "missing",
+          "actual": "missing",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "path": "src/click/__init__.py",
+      "sha": "23c6b93077936e08d82f69a65d78deb274e1d6b1",
+      "error": null,
+      "rows": [
+        {
+          "line": 1,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            52
+          ]
+        },
+        {
+          "line": 2,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            80,
+            81,
+            89
+          ]
+        },
+        {
+          "line": 3,
+          "expected": "partial",
+          "actual": "partial",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            11
+          ]
+        },
+        {
+          "line": 4,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 5,
+          "expected": "missing",
+          "actual": "missing",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            136
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "path": "src/click/__init__.py",
+      "sha": "4b302e62fd7b8bb3904209876d4ad3938172c87e",
+      "error": null,
+      "rows": [
+        {
+          "line": 1,
+          "expected": "implemented",
+          "actual": "implemented",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            52
+          ]
+        },
+        {
+          "line": 2,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 3,
+          "expected": "partial",
+          "actual": "partial",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            11
+          ]
+        },
+        {
+          "line": 4,
+          "expected": "unknown",
+          "actual": "unknown",
+          "correct": true,
+          "grounded": true,
+          "references": []
+        },
+        {
+          "line": 5,
+          "expected": "missing",
+          "actual": "missing",
+          "correct": true,
+          "grounded": true,
+          "references": [
+            94
+          ]
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "items": 30,
+    "correct": 25,
+    "grounded": 25,
+    "unsupported_implemented": 0,
+    "passed": false
+  }
+}
