@@ -116,3 +116,5 @@ private-backups/
 
 .pilot-v140/
 backend/workspace_v140/
+backend/workspace_v150/
+/dist/
