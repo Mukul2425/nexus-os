@@ -111,7 +111,8 @@ def test_repository_review_retains_original_line_after_disconnect(client):
     import json
     attach(client)
     doc = client.post("documents", files={"document": ("plan.md", b"Build demo")}).json()
-    body = dict(roadmap_id=doc["document_id"], roadmap_version=1, lines=[1],
+    from uuid import uuid4
+    body = dict(request_key=str(uuid4()), roadmap_id=doc["document_id"], roadmap_version=1, lines=[1],
                 selection=dict(PIN, paths=[ROW["path"]]))
     with patch.object(github, "read", side_effect=remote), patch("app.api.repository.create_llm_provider") as make:
         model = make.return_value
@@ -121,7 +122,8 @@ def test_repository_review_retains_original_line_after_disconnect(client):
         assert result.status_code == 201, result.text
         assert TOKEN not in str(model.generate.call_args) and TOKEN not in result.text
         client.delete("repository")
-        assert client.post("repository/reviews", json=body).status_code == 403
+        assert client.post("repository/reviews", json=body).json() == result.json()
+        assert client.post("repository/reviews", json=dict(body, request_key=str(uuid4()))).status_code == 403
         assert model.generate.call_count == 1
         saved = client.get("reviews/" + result.json()["id"]).json()["report"]
         assert saved["snapshot"]["sha"] == SHA and saved["snapshot"]["branch"] == "work/one"

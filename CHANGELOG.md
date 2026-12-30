@@ -1,3 +1,12 @@
+## v1.5.0 — Release candidate
+
+- Added a labeled review benchmark across three public repositories.
+- Added one retry for invalid output and scoped request keys for saved reports. Upgrade to migration 150.
+- Batched distinct document chunks and reduced data loaded by review history.
+- Added a guided sample project and a keyless demo launcher.
+- Added account-wide sign-out and project-scoped review history deletion.
+- Added a source packager and web recovery rehearsal. See the [candidate report](docs/V1.5.0.md).
+
 ## v1.4.0 — Project continuity
 
 - Compare saved reviews and inspect previous decisions and notes across compatible revisions.

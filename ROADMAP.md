@@ -6,8 +6,9 @@
 - [v1.1.0 private workspace API](docs/V1.1.0.md) merged into develop.
 - [v1.2.0 local web workspace and saved reviews](docs/V1.2.0.md) merged into develop.
 - [v1.3.0 connected beta](docs/V1.3.0.md) merged into develop.
-- [v1.4.0 project continuity](docs/V1.4.0.md) implemented on the milestone branch. Persistent cloud hosting remains deferred for cost control.
-- v1.5.0 targets a release candidate. Validate review quality, time saved on return visits, deployment recovery and remaining pilot issues before broadening access. See the [product plan](docs/PRODUCT_PLAN.md).
+- [v1.4.0 project continuity](docs/V1.4.0.md) merged into develop.
+- [v1.5.0 release candidate](docs/V1.5.0.md) adds live evaluation, retry protection, batched indexing, a guided demo, privacy controls and recovery checks.
+- Next, measure citation quality with human reviewers, decision usefulness, time saved and repeat use during a private pilot. See the [product plan](docs/PRODUCT_PLAN.md#release-decision).
 
 # Completed Milestones
 

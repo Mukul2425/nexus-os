@@ -33,3 +33,12 @@ def test_demo_mode_blocks_provider_routes_before_reserving(client, monkeypatch):
     root = "projects/" + client.post("projects/demo").json()["id"]
     assert client.get(root + "/reviews/progress").status_code == 200
     assert client.get("auth/usage").json()["used"] == 0
+
+
+def test_demo_mode_blocks_review_generation(client, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "DEMO_ONLY", True)
+    plan = dict(roadmap_id="roadmap", roadmap_version=1, lines=[1])
+    assert client.post("reviews", json=dict(plan, snapshot_id="code", snapshot_version=1)).status_code == 403
+    selection = dict(repository="team/repo", branch="main", sha="a" * 40, paths=["app.py"])
+    assert client.post("repository/reviews", json=dict(plan, selection=selection)).status_code == 403
