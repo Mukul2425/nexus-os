@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from app.services.budget import reserve
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
@@ -74,6 +74,17 @@ def rename_project(data: ProjectName, project: OwnedProject, db: Database):
     project.name = data.name
     db.commit()
     return project
+
+
+@router.post("/{project_id}/clear-reviews", status_code=204)
+def clear_reviews(data: ProjectName, project: OwnedProject, db: Database):
+    from app.models.workspace import ReviewTurn
+    if data.name != project.name:
+        raise NexusException("CONFIRM_NAME", "Type the current project name to confirm.", 409)
+    owned = Review.project_id == project.id
+    db.execute(delete(ReviewTurn).where(ReviewTurn.review_id.in_(select(Review.id).where(owned))))
+    db.execute(delete(Review).where(owned))
+    db.commit()
 
 
 @router.delete("/{project_id}", status_code=204)

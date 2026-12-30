@@ -481,7 +481,7 @@ class ConversationService:
                         "error=%s",
                         request_id,
                         tool_call.name,
-                        str(exc),
+                        type(exc).__name__,
                     )
 
                     tool_results.append(

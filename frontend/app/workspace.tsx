@@ -57,6 +57,7 @@ export default function Workspace({
 }) {
   const projects = useData<Project[]>("projects");
   const [draft, setDraft] = useState<{ root: string; text: string }>();
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [hash, route] = useState(location.hash);
   const [open, drawer] = useState(false),
     [modal, setModal] = useState("");
@@ -250,7 +251,7 @@ export default function Workspace({
         </header>
         <main
           className={"content " + current.key}
-          key={project?.id + current.key}
+          key={project?.id + current.key + historyVersion}
         >
           {screenError && (
             <div role="alert" className="error">
@@ -388,7 +389,35 @@ export default function Workspace({
                 New project
               </button>
               {!projects.data?.some((p) => p.demo) && demoButton}
+              <button disabled={action.busy} onClick={() =>
+                confirm("End every active session for your account, including this one?") &&
+                action.run(async () => {
+                  await api("auth/logout-all", "POST");
+                  location.hash = "";
+                  end();
+                })
+              }>
+                <LogOut /> Sign out everywhere
+              </button>
             </div>
+          ) : modal === "Clear review history" ? (
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const name = new FormData(event.currentTarget).get("name");
+              action.run(async () => {
+                await api(root + "clear-reviews", "POST", { name });
+                setDraft(undefined);
+                show("");
+                go("reviews");
+                setHistoryVersion((v) => v + 1);
+              });
+            }}>
+              <p>Permanently delete all saved reviews, excerpts, feedback and follow-up discussions in this project. Documents, chats, tasks, exports and backups remain.</p>
+              <label>Type {project?.name} to confirm
+                <input name="name" autoComplete="off" required autoFocus />
+              </label>
+              <button className="danger" disabled={action.busy}>Delete reviews permanently</button>
+            </form>
           ) : (
             <form
               onSubmit={(e) => {
@@ -431,6 +460,11 @@ export default function Workspace({
               <button disabled={action.busy} className="primary">
                 {modal === "New project" ? "Create project" : "Save changes"}
               </button>
+              {modal === "Project settings" && (
+                <button type="button" onClick={() => show("Clear review history")}>
+                  Clear review history
+                </button>
+              )}
               {modal === "Project settings" && (
                 <button
                   disabled={action.busy}

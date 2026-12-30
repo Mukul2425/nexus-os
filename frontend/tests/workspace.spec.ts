@@ -28,6 +28,16 @@ test("registration, restore, logout, login and guided demo", async ({ page }, in
   await expect(page.getByText("Compare with")).toBeVisible();
   await page.getByRole("button", { name: "Draft task" }).first().click();
   await expect(page.locator("textarea")).toHaveValue(/conflict warning/);
+  await page.getByLabel("Project settings").click();
+  await page.getByText("Clear review history").click();
+  await page.getByLabel("Type Trail Notes").fill("Trail Notes · Demo");
+  await page.getByText("Delete reviews permanently").click();
+  await expect(page.getByText(/Start with two project documents/)).toBeVisible();
+  await page.getByLabel("Switch project").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Sign out everywhere").click();
+  await expect(page.getByPlaceholder("Your username")).toBeVisible();
+  expect((await page.context().cookies()).some((c) => c.name === "nexus_session")).toBe(false);
 });
 
 async function createProject(page: Page, name: string) {

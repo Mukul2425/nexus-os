@@ -133,6 +133,16 @@ def logout(db: Database, identity: Identity):
     db.commit()
 
 
+@router.post("/logout-all", status_code=204)
+def logout_all(db: Database, identity: Identity):
+    from app.services.github import forget
+    revoked = db.scalars(delete(LoginSession).where(
+        LoginSession.user_id == identity.user_id).returning(LoginSession.digest)).all()
+    db.commit()
+    for digest in revoked:
+        forget(digest)
+
+
 @router.get("/usage")
 def usage_summary(db: Database, identity: Identity):
     from app.services.budget import usage

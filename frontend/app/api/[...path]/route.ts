@@ -84,7 +84,7 @@ async function route(
       status: upstream.status,
       headers: outgoing,
     });
-    if (name === "auth/logout" || upstream.status === 401)
+    if (["auth/logout", "auth/logout-all"].includes(name) || upstream.status === 401)
       response.cookies.set(cookie, "", { ...options, maxAge: 0 });
     return response;
   } catch {
