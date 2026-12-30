@@ -19,7 +19,13 @@ class Observation(BaseModel):
 
     context: dict[str, Impact] = Field(default_factory=dict, max_length=10)
 
+    usual_minutes: int | None = Field(default=None, ge=1, le=1440)
+    nexus_minutes: int | None = Field(default=None, ge=1, le=1440)
+    acted: bool = False
+
     def checked(self, report):
+        if (self.usual_minutes is None) != (self.nexus_minutes is None):
+            raise NexusException("INCOMPLETE_PAIR", "Provide both times or leave both blank.", 422)
         available = {"decision-" + d["id"] for d in report.get("engineering_decisions", [])}
         available.update(f"memory-{i}" for i, _ in enumerate(report.get("decisions", [])))
         if self.context.keys() - available:

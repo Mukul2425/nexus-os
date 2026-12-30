@@ -122,7 +122,7 @@ test("save and reopen a task and an evidence-backed review", async ({
   page,
 }, info) => {
   await register(page, "reviewer");
-  await createProject(page, "Nexus OS");
+  await createProject(page, "Nexus OS · Test data");
   await nav(page, "Decisions");
   await page.getByRole("button", { name: "Record decision" }).click();
   await page
@@ -172,9 +172,25 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByLabel("Evidence for line").first().selectOption("insufficient");
   await page.getByLabel("Decision impact").selectOption("ignored");
   await page.getByLabel("How useful").selectOption("mixed");
+  await page.getByLabel("Usual process").fill("30");
+  await page.getByLabel("With Nexus").fill("18");
+  await page.getByLabel("I acted on").check();
   await page.getByLabel("Private feedback").fill("Private note");
   await page.getByText("Save evaluation").click();
   await expect(page.getByRole("heading", { name: "Private pilot" })).toBeVisible();
+  await expect(page.getByText("40%", {exact: true})).toBeVisible();
+  await page.setViewportSize({ width: 1400, height: 1010 });
+  await page.screenshot({ path: info.outputPath("pilot.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const exporting = page.waitForEvent("download");
+  await page.getByText("Export summary").click();
+  const summary = await (await exporting).createReadStream();
+  let aggregate = "";
+  for await (const chunk of summary) aggregate += chunk.toString();
+  expect(aggregate).not.toContain("Private note");
+  expect(JSON.parse(aggregate).actions_reported).toBe(1);
   await page.locator(".listRow").first().click();
   await expect(page.getByLabel("Evidence for line").first()).toHaveValue("insufficient");
   await expect(page.getByLabel("Decision impact")).toHaveValue("ignored");
@@ -220,7 +236,7 @@ test("mobile navigation and project review layout", async ({ page }, info) => {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: info.outputPath("login.png") });
   await register(page, "mobile");
-  await createProject(page, "Nexus OS");
+  await createProject(page, "Nexus OS · Test data");
   await page.getByRole("button", { name: "New chat" }).click();
   await page
     .getByLabel("Message Nexus")
