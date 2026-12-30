@@ -8,7 +8,9 @@ async function register(page: Page, name: string) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeAttached();
 }
-test("registration, restore, logout, login and guided demo", async ({ page }, info) => {
+test("registration, restore, logout, login and guided demo", async ({
+  page,
+}, info) => {
   await register(page, "sample");
   const cookie = (await page.context().cookies()).find(
     (c) => c.name === "nexus_session",
@@ -32,12 +34,16 @@ test("registration, restore, logout, login and guided demo", async ({ page }, in
   await page.getByText("Clear review history").click();
   await page.getByLabel("Type Trail Notes").fill("Trail Notes · Demo");
   await page.getByText("Delete reviews permanently").click();
-  await expect(page.getByText(/Start with two project documents/)).toBeVisible();
+  await expect(
+    page.getByText(/Start with two project documents/),
+  ).toBeVisible();
   await page.getByLabel("Switch project").click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByText("Sign out everywhere").click();
   await expect(page.getByPlaceholder("Your username")).toBeVisible();
-  expect((await page.context().cookies()).some((c) => c.name === "nexus_session")).toBe(false);
+  expect(
+    (await page.context().cookies()).some((c) => c.name === "nexus_session"),
+  ).toBe(false);
 });
 
 async function createProject(page: Page, name: string) {
@@ -169,7 +175,10 @@ test("save and reopen a task and an evidence-backed review", async ({
     page.getByPlaceholder("Add your assessment").first(),
   ).toHaveValue("Verify on staging");
   await page.getByText("Evaluate review").click();
-  await page.getByLabel("Evidence for line").first().selectOption("insufficient");
+  await page
+    .getByLabel("Evidence for line")
+    .first()
+    .selectOption("insufficient");
   await page.getByLabel("Decision impact").selectOption("ignored");
   await page.getByLabel("How useful").selectOption("mixed");
   await page.getByLabel("Usual process").fill("30");
@@ -177,12 +186,17 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByLabel("I acted on").check();
   await page.getByLabel("Private feedback").fill("Private note");
   await page.getByText("Save evaluation").click();
-  await expect(page.getByRole("heading", { name: "Private pilot" })).toBeVisible();
-  await expect(page.getByText("40%", {exact: true})).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Private pilot" }),
+  ).toBeVisible();
+  await expect(page.getByText("40%", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 1400, height: 1010 });
+  await expect(page.locator(".listRow").first()).toContainText("Evaluated");
   await page.screenshot({ path: info.outputPath("pilot.png") });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
   await page.setViewportSize({ width: 1280, height: 800 });
   const exporting = page.waitForEvent("download");
   await page.getByText("Export summary").click();
@@ -192,7 +206,9 @@ test("save and reopen a task and an evidence-backed review", async ({
   expect(aggregate).not.toContain("Private note");
   expect(JSON.parse(aggregate).actions_reported).toBe(1);
   await page.locator(".listRow").first().click();
-  await expect(page.getByLabel("Evidence for line").first()).toHaveValue("insufficient");
+  await expect(page.getByLabel("Evidence for line").first()).toHaveValue(
+    "insufficient",
+  );
   await expect(page.getByLabel("Decision impact")).toHaveValue("ignored");
   await expect(page.getByLabel("Private feedback")).toHaveValue("Private note");
   await page.getByText("Open report").click();
@@ -300,8 +316,14 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Browse files" }).click();
   await expect(page.getByLabel("src/demo.py")).toBeChecked();
   await expect(page.getByText("Changed", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Compare commits on GitHub" })).toHaveAttribute(
-    "href", "https://github.com/team/demo/compare/" + "a".repeat(40) + ".." + "c".repeat(40),
+  await expect(
+    page.getByRole("link", { name: "Compare commits on GitHub" }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/team/demo/compare/" +
+      "a".repeat(40) +
+      ".." +
+      "c".repeat(40),
   );
   await page.getByRole("button", { name: "Reuse roadmap selection" }).click();
   await expect(page.getByLabel("Implement demo")).toBeChecked();

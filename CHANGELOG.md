@@ -1,3 +1,11 @@
+## v1.6.0 — Private pilot
+
+- Evaluate saved reviews, check cited evidence and compare recommendations with and without selected project context.
+- Record optional paired times and actions. Export a project summary or combine participant summaries locally.
+- See which previously reviewed GitHub files have changed before selecting a new scope.
+- Launch a local pilot with external operations off by default and restore saved evaluations from backup.
+- Apply migration 160. See the [pilot guide](docs/V1.6.0.md) for setup, privacy boundaries and test results.
+
 ## v1.5.0 — Release candidate
 
 - Added a labeled review benchmark across three public repositories.

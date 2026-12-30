@@ -4,7 +4,6 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
-from sqlalchemy.orm import load_only
 
 from app.models.workspace import ReviewTurn
 from app.services.discussion import Question, TurnView, ask, turns
@@ -25,6 +24,10 @@ class Summary(BaseModel):
     id: str
     title: str
     created_at: datetime
+
+
+class HistoryItem(Summary):
+    evaluated: bool
 
 
 class Result(Summary):
@@ -51,9 +54,12 @@ def run(data: ReviewRequest, db: Database, identity: Identity):
     return submit(db, identity, data, lambda: build_report(db, data, create_llm_provider()))
 
 
-@router.get("", response_model=list[Summary])
+@router.get("", response_model=list[HistoryItem])
 def history(db: Database):
-    return db.scalars(ordered(db).options(load_only(Review.id, Review.title, Review.created_at))).all()
+    query = ordered(db).with_only_columns(
+        Review.id, Review.title, Review.created_at, Review.pilot.is_not(None).label("evaluated")
+    )
+    return db.execute(query).mappings().all()
 
 
 @router.get("/pilot-summary")
