@@ -6,6 +6,7 @@ from app.api.projects import OwnedProject
 from app.api.reviews import Result
 from app.services import github, repository_mcp
 from app.services.llm.factory import create_llm_provider
+from app.services.submission import submit
 from app.services.review import RoadmapScope, build_report
 
 router = APIRouter(prefix="/repository", tags=["GitHub"])
@@ -49,7 +50,10 @@ class RepositoryReview(RoadmapScope):
 
 @router.post("/reviews", response_model=Result, status_code=201)
 def review(data: RepositoryReview, identity: Identity, project: OwnedProject, db: Database):
-    selection = data.selection
-    sources = repository_mcp.call(identity, project, "read_files", selection=selection.model_dump())
-    return build_report(db, data, create_llm_provider(),
-                        revision=selection.model_dump(exclude={"paths"}), files=sources)
+    def generate():
+        selection = data.selection
+        sources = repository_mcp.call(identity, project, "read_files", selection=selection.model_dump())
+        return build_report(db, data, create_llm_provider(),
+                            revision=selection.model_dump(exclude={"paths"}), files=sources)
+
+    return submit(db, identity, data, generate)

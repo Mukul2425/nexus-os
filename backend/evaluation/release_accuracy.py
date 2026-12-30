@@ -1,4 +1,4 @@
-"""Opt-in, six-request review benchmark. Never import the user's workspace."""
+"""Opt-in, six-review benchmark with at most two calls per review. Never import the user's workspace."""
 import argparse
 from base64 import b64decode
 import json

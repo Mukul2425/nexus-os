@@ -3,7 +3,8 @@ import re
 from urllib.parse import quote
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, UUID4, ValidationError
+from app.services.submission import fingerprint
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NexusException
@@ -17,6 +18,7 @@ from app.services.rag.service import get_version, require_document
 
 
 class RoadmapScope(BaseModel):
+    request_key: UUID4 | None = None
     roadmap_id: str
     roadmap_version: int
     lines: list[int] = Field(min_length=1, max_length=8)
@@ -52,7 +54,7 @@ reason (concise string), evidence (array of up to four supporting snapshot line 
 next_step (one concrete action), acceptance (one observable test).
 Implemented requires direct implementation evidence. Missing requires explicit evidence
 of absence in this scope, such as an explicit "not implemented" statement. File headings
-and omitted features never establish absence. Use unknown and [] if uncertain. Never infer a passing test
+and omitted features never establish absence. Use unknown and [] if uncertain. Keep reason under 1000 characters and next_step and acceptance under 600 each. Never infer a passing test
 from source code. Factor the selected decisions into next steps. Do not cite blank lines."""
 
 
@@ -117,47 +119,64 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
     for field in schema["$defs"]["Finding"]["properties"].values():
         for limit in ("minLength", "maxLength", "maxItems"):
             field.pop(limit, None)
-    raw = provider.generate(
-        [ChatMessage(role="system", content=INSTRUCTION), ChatMessage(role="user", content=payload)],
-        response_schema=schema,
-    )
-    try:
-        text = (raw or "").strip().removeprefix("```json").removeprefix("```").removesuffix("```")
-        findings = Analysis.model_validate_json(text).findings
-        if sorted(f.line for f in findings) != sorted(data.lines):
-            raise ValueError("Incomplete milestone coverage")
-        rows = []
-        for finding in findings:
-            if not finding.evidence and finding.status in {"implemented", "partial"}:
-                raise ValueError("No evidence for status")
-            # A partial snapshot cannot establish absence from omitted code.
-            # Keep only real lines, then check for an explicit negative statement.
-            cited = {n: code[n] for n in finding.evidence}
-            cited = {n: line for n, line in cited.items() if not line.lstrip().startswith("# ")}
-            negative = any(re.search(
-                r"\b(?:not (?:yet )?(?:implemented|available|supported)|unimplemented|missing|deferred)\b",
-                line, re.I,
-            ) for line in cited.values())
-            if (finding.status == "missing" and not negative) or (
-                finding.status != "unknown" and not cited
-            ):
-                finding.status = "unknown"
-                finding.reason = "The selected snapshot does not establish this milestone's status."
-                finding.next_step = "Inspect the relevant implementation and tests before scheduling work."
-                finding.acceptance = "Attach direct evidence for this milestone."
-                cited = {}
-            rows.append({
-                **finding.model_dump(), "milestone": plan[finding.line],
-                "evidence": [{"line": n, "text": line, **locations.get(n, {})} for n, line in cited.items()],
-                "decision": "pending", "note": "",
-            })
-    except (KeyError, ValueError) as exc:
-        logger.warning("invalid_review validation=%s", str(exc) if type(exc) is ValueError else type(exc).__name__)
-        raise NexusException("INVALID_REVIEW", "The review had missing or invalid evidence. Retry.", 502) from exc
+    for attempt in range(2):
+        instruction = INSTRUCTION
+        if attempt:
+            instruction += ("\nYour previous output failed validation. Include every selected line once. "
+                            "Use only valid numeric evidence IDs, at most four each. Keep all text brief.")
+        raw = provider.generate(
+            [ChatMessage(role="system", content=instruction), ChatMessage(role="user", content=payload)],
+            response_schema=schema,
+        )
+        try:
+            rows = _validated_rows(raw, data.lines, plan, code, locations)
+            break
+        except (KeyError, ValueError) as exc:
+            category = exc.errors()[0]["type"] if isinstance(exc, ValidationError) else type(exc).__name__
+            logger.warning("invalid_review attempt=%d validation=%s", attempt + 1, category)
+            if attempt:
+                raise NexusException("INVALID_REVIEW", "Invalid review evidence. Check the selection and retry.", 502) from None
     review = Review(project_id=db.info["project_id"], title=(snapshot["name"] + " · " + revision["branch"])[:255] if revision else roadmap["name"], report={
         "engineering_decisions": records,
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })
+    if data.request_key:
+        review.request_key = str(data.request_key)
+        review.request_hash = fingerprint(data)
     db.add(review)
     db.commit()
     return review
+
+
+
+def _validated_rows(raw, lines, plan, code, locations):
+    text = (raw or "").strip().removeprefix("```json").removeprefix("```").removesuffix("```")
+    findings = Analysis.model_validate_json(text).findings
+    if sorted(f.line for f in findings) != sorted(lines):
+        raise ValueError("Incomplete milestone coverage")
+    rows = []
+    for finding in findings:
+        if not finding.evidence and finding.status in {"implemented", "partial"}:
+            raise ValueError("No evidence for status")
+        # A partial snapshot cannot establish absence from omitted code.
+        # Keep only real lines, then check for an explicit negative statement.
+        cited = {n: code[n] for n in finding.evidence}
+        cited = {n: line for n, line in cited.items() if not line.lstrip().startswith("# ")}
+        negative = any(re.search(
+            r"\b(?:not (?:yet )?(?:implemented|available|supported)|unimplemented|missing|deferred)\b",
+            line, re.I,
+        ) for line in cited.values())
+        if (finding.status == "missing" and not negative) or (
+            finding.status != "unknown" and not cited
+        ):
+            finding.status = "unknown"
+            finding.reason = "The selected snapshot does not establish this milestone's status."
+            finding.next_step = "Inspect the relevant implementation and tests before scheduling work."
+            finding.acceptance = "Attach direct evidence for this milestone."
+            cited = {}
+        rows.append({
+            **finding.model_dump(), "milestone": plan[finding.line],
+            "evidence": [{"line": n, "text": line, **locations.get(n, {})} for n, line in cited.items()],
+            "decision": "pending", "note": "",
+        })
+    return rows
