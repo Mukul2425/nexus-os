@@ -11,7 +11,7 @@ def demo(client):
 def test_private_observation_lifecycle(client, demo):
     path = demo + "/pilot"
     assert client.get(path).json() is None
-    data = {"rating": "mixed", "note": "private field notes", "evidence": {}}
+    data = {"rating": "mixed", "note": "private field notes", "evidence": {}, "context": {}}
     assert client.put(path, json=data).json() == data
     assert client.get(path).json() == data
     assert data["note"] not in client.get(demo).text

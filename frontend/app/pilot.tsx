@@ -7,6 +7,7 @@ type Observation = {
   rating: string;
   note: string;
   evidence: Record<string, string>;
+  context: Record<string, string>;
 };
 
 type Summary = Pick<Report, "title" | "id" | "created_at">;
@@ -17,6 +18,15 @@ export default function Pilot({ root, id, go }: SectionProps) {
   const saved = useData<Report>(id ? url + "/" + id : null);
   const path = url + "/" + id + "/pilot";
   const feedback = useData<Observation | null>(id ? path : null);
+  const context = [
+    ...(saved.data?.report.engineering_decisions || []).map((d) =>
+      ({ key: "decision-" + d.id, kind: "Decision", text: d.statement, detail: d.rationale })),
+    ...(saved.data?.report.decisions || []).map((text, i) =>
+      ({ key: "memory-" + i, kind: "Memory", text, detail: "" })),
+  ];
+  const prior = useData<{ id: string; steps: Record<string, string> } | null>(
+    context.length ? path + "/baseline" : null,
+  );
   const action = useAction();
   const issue = index.error || saved.error || feedback.error || action.error;
   const item = saved.data;
@@ -60,6 +70,8 @@ export default function Pilot({ root, id, go }: SectionProps) {
           action.run(async () => {
             await api(path, "PUT", {
               rating: data.get("rating"), note: data.get("note"),
+              context: Object.fromEntries(context.map(({ key }) => [key, data.get(key)])
+                .filter(([, impact]) => impact)),
               evidence: Object.fromEntries(item.report.findings
                 .map((f) => [f.line, data.get("evidence-" + f.line)])
                 .filter(([, verdict]) => verdict)),
@@ -87,6 +99,12 @@ export default function Pilot({ root, id, go }: SectionProps) {
                     <strong>L{f.line} · {f.milestone}</strong>
                   </div>
                   <p>{f.reason}</p>
+                  {!!context.length && (
+                    <div>
+                      {prior.data && <p><strong>Earlier without context · </strong>{prior.data.steps[f.line]}</p>}
+                      <p><strong>Suggested step · </strong>{f.next_step}</p>
+                    </div>
+                  )}
                   {f.evidence.map((e) => (
                     <div key={e.line}>
                       {e.url ? <a className="revision" href={e.url} target="_blank" rel="noreferrer">{e.path} · L{e.source_line}</a>
@@ -108,6 +126,28 @@ export default function Pilot({ root, id, go }: SectionProps) {
               </article>
             ))}
           </section>
+          {!!context.length && (
+            <section className="panel box stack">
+              <h2>Did project context help?</h2>
+              {prior.data ? <p>Compared with the same sources and roadmap lines without selected context. Model responses can vary.
+                {" "}<button className="plain" type="button" onClick={() => go("reviews", prior.data!.id)}>View earlier report</button></p>
+                : <p>{prior.error || (prior.data === null ? "No earlier review matched these inputs without context." : "Checking for a comparison…")}</p>}
+              {context.map(({ key, kind, text, detail }) => (
+                <div key={key} className="pilotFinding">
+                  <div><strong>{kind} · {text}</strong><p>{detail}</p></div>
+                  <label>{kind} impact
+                    <select name={key} defaultValue={feedback.data?.context[key] || ""}>
+                      <option value="">Unchecked</option>
+                      <option value="helpful">Helpful</option>
+                      <option value="ignored">Ignored</option>
+                      <option value="conflict">Conflicts</option>
+                      <option value="irrelevant">Irrelevant</option>
+                    </select>
+                  </label>
+                </div>
+              ))}
+            </section>
+          )}
           <section className="panel box stack">
             <h2>Review feedback</h2>
             <label>How useful was this review?

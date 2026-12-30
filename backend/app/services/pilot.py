@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.exceptions import NexusException
 
 
+Impact = Literal["helpful", "ignored", "conflict", "irrelevant"]
 Evidence = Literal["supported", "insufficient", "contradicted"]
 
 
@@ -16,8 +17,36 @@ class Observation(BaseModel):
 
     evidence: dict[str, Evidence] = Field(default_factory=dict, max_length=8)
 
+    context: dict[str, Impact] = Field(default_factory=dict, max_length=10)
+
     def checked(self, report):
+        available = {"decision-" + d["id"] for d in report.get("engineering_decisions", [])}
+        available.update(f"memory-{i}" for i, _ in enumerate(report.get("decisions", [])))
+        if self.context.keys() - available:
+            raise NexusException("INVALID_CONTEXT", "Choose context saved with this report.", 422)
         cited = {str(row["line"]) for row in report["findings"] if row["evidence"]}
         if self.evidence.keys() - cited:
             raise NexusException("INVALID_CITATION", "Choose a finding with saved evidence.", 422)
         return self.model_dump()
+
+
+def baseline(db, current):
+    """Nearest earlier review of the same sources and milestones without selected context."""
+    from app.services.continuity import related
+
+    report = current.report
+    if not (report.get("engineering_decisions") or report.get("decisions")):
+        return None
+
+    def matches(other):
+        return (not other.get("engineering_decisions") and not other.get("decisions")
+                and other["roadmap"] == report["roadmap"]
+                and other["snapshot"] == report["snapshot"]
+                and {r["line"]: r["milestone"] for r in other["findings"]}
+                == {r["line"]: r["milestone"] for r in report["findings"]})
+
+    for prior in related(db, current):
+        if matches(prior.report):
+            return {"id": prior.id, "steps": {str(r["line"]): r["next_step"]
+                                              for r in prior.report["findings"]}}
+    return None

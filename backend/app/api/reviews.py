@@ -11,7 +11,7 @@ from app.services.discussion import Question, TurnView, ask, turns
 
 from app.api.auth import Database, Identity
 from app.services.submission import submit
-from app.services.pilot import Observation
+from app.services.pilot import Observation, baseline
 from app.core.exceptions import NexusException
 from app.models import Review
 from app.services.continuity import comparison, ordered, dashboard
@@ -90,6 +90,11 @@ def remove(review_id: str, db: Database):
     db.execute(delete(ReviewTurn).where(ReviewTurn.review_id == review_id))
     db.delete(review)
     db.commit()
+
+
+@router.get("/{review_id}/pilot/baseline")
+def prior_without_context(review_id: str, db: Database):
+    return baseline(db, owned_review(db, review_id))
 
 
 @router.get("/{review_id}/pilot", response_model=Observation | None)
