@@ -30,7 +30,7 @@ def server(command, cwd, env, health):
                 sleep(0.25)
         else:
             raise RuntimeError("Server unavailable")
-        yield
+        yield proc
     finally:
         proc.terminate()
         proc.wait(timeout=20)

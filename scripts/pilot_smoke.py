@@ -11,9 +11,9 @@ browser = build_opener(HTTPCookieProcessor(CookieJar()))
 credentials = {"username": "ci-check", "password": "Isolated CI fixture only"}
 
 
-def call(path, payload=None):
+def call(path, payload=None, method=None):
     data = json.dumps(payload).encode() if payload is not None else None
-    req = Request(origin + "/api/" + path, data=data, headers={
+    req = Request(origin + "/api/" + path, data=data, method=method, headers={
         "X-Nexus-Client": "workspace", "Content-Type": "application/json", "Origin": origin})
     with browser.open(req, timeout=10) as res:
         assert res.headers.get("X-Request-ID")
@@ -39,6 +39,15 @@ assert len(projects) == 2
 demo = "projects/" + next(p["id"] for p in projects if p["demo"])
 progress = call(demo + "/reviews/progress")
 assert len(progress["trend"]) == 2 and progress["totals"]["completed"] == 1
+observation = demo + "/reviews/" + progress["trend"][0]["id"] + "/pilot"
+if sys.argv[1] == "create":
+    call(observation, {"rating": "mixed", "note": "Restore exercise", "evidence": {"1": "supported"},
+                       "usual_minutes": 25, "nexus_minutes": 15}, method="PUT")
+assert call(observation)["note"] == "Restore exercise"
+assert call(observation)["evidence"] == {"1": "supported"}
+summary = call(demo + "/reviews/pilot-summary")
+assert summary["excluded_samples"] == 2 and summary["evaluations"] == 0
+assert "Restore exercise" not in json.dumps(summary)
 assert call("auth/usage")["used"] == 0
 if os.getenv("DEMO_ONLY") == "true":
     try:
