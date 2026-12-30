@@ -170,12 +170,14 @@ test("save and reopen a task and an evidence-backed review", async ({
   ).toHaveValue("Verify on staging");
   await page.getByText("Evaluate review").click();
   await page.getByLabel("Evidence for line").first().selectOption("insufficient");
+  await page.getByLabel("Decision impact").selectOption("ignored");
   await page.getByLabel("How useful").selectOption("mixed");
   await page.getByLabel("Private feedback").fill("Private note");
   await page.getByText("Save evaluation").click();
   await expect(page.getByRole("heading", { name: "Private pilot" })).toBeVisible();
   await page.locator(".listRow").first().click();
   await expect(page.getByLabel("Evidence for line").first()).toHaveValue("insufficient");
+  await expect(page.getByLabel("Decision impact")).toHaveValue("ignored");
   await expect(page.getByLabel("Private feedback")).toHaveValue("Private note");
   await page.getByText("Open report").click();
   const download = page.waitForEvent("download");
