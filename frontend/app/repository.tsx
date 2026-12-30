@@ -16,7 +16,39 @@ type Link = {
   expires: number;
 };
 type Branch = { name: string; sha: string };
-type Source = { path: string; size: number };
+type Source = { path: string; size: number; blob_id: string };
+
+function SelectionChanges({ prior, pin, rows }: {
+  prior: Report["report"]["snapshot"]; pin: Pin; rows: Source[];
+}) {
+  const files = prior.paths?.map((path) => {
+    const file = rows.find((r) => r.path === path);
+    const previous = prior.blob_ids?.[path];
+    const state = !file ? "Unavailable" : !previous
+      ? (prior.sha === pin.sha ? "Unchanged" : "No baseline")
+      : previous === file.blob_id ? "Unchanged" : "Changed";
+    return { path, state };
+  }) || [];
+  if (!files.length) return null;
+  return (
+    <div className="stack">
+      <div className="row between wrap">
+        <strong>Previously reviewed files</strong>
+        {prior.sha !== pin.sha && (
+          <a className="revision" href={`https://github.com/${pin.repository}/compare/${prior.sha}..${pin.sha}`}
+            target="_blank" rel="noreferrer">Compare commits on GitHub</a>
+        )}
+      </div>
+      {files.map(({ path, state }) => (
+        <div key={path} className="row wrap">
+          <span className={"badge " + (state === "Changed" ? "partial" : "unknown")}>{state}</span>
+          <span style={{ overflowWrap: "anywhere" }}>{path}</span>
+        </div>
+      ))}
+      <small>Compared by file contents. Unavailable files may have moved or fallen outside the selection rules. Older reports may lack file identifiers.</small>
+    </div>
+  );
+}
 type Pin = { repository: string; branch: string; sha: string };
 
 export default function Repository(props: SectionProps) {
@@ -312,6 +344,9 @@ function Browser({
             links and some sensitive filenames are excluded. Check your
             selections for secrets.
           </p>
+          {prior && prior.snapshot.branch === pin.branch && (
+            <SelectionChanges prior={prior.snapshot} pin={pin} rows={rows} />
+          )}
           {notice && <strong>{notice}</strong>}
           <input
             aria-label="Filter files"

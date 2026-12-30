@@ -43,6 +43,7 @@ export type Report = Summary & {
       sha?: string;
       branch?: string;
       paths?: string[];
+      blob_ids?: Record<string, string>;
     };
     engineering_decisions?: Pick<Decision, "id" | "statement" | "rationale">[];
     decisions: string[];

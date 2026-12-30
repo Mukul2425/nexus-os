@@ -75,7 +75,7 @@ def test_mcp_pins_and_filters(client):
     with patch.object(github, "read", side_effect=remote):
         r = client.get("repository/branches")
         assert r.json() == [{"name": "work/one", "sha": SHA}]
-        assert client.post("repository/tree", json=PIN).json() == [{"path": "src/demo.py", "size": 4}]
+        assert client.post("repository/tree", json=PIN).json() == [{"path": "src/demo.py", "size": 4, "blob_id": ROW["sha"]}]
         assert client.post("repository/tree", json=dict(PIN, sha="c"*40)).status_code == 409
         assert client.post("repository/tree", json=dict(PIN, repository="else/where")).status_code == 409
 
@@ -126,6 +126,8 @@ def test_repository_review_retains_original_line_after_disconnect(client):
         assert client.post("repository/reviews", json=dict(body, request_key=str(uuid4()))).status_code == 403
         assert model.generate.call_count == 1
         saved = client.get("reviews/" + result.json()["id"]).json()["report"]
+        assert saved["snapshot"]["blob_ids"] == {"src/demo.py": ROW["sha"]}
+        assert ROW["sha"] not in str(model.generate.call_args)
         assert saved["snapshot"]["sha"] == SHA and saved["snapshot"]["branch"] == "work/one"
         evidence = saved["findings"][0]["evidence"][0]
         assert evidence["url"] == f"https://github.com/team/demo/blob/{SHA}/src/demo.py#L1"

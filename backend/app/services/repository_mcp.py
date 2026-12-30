@@ -55,7 +55,7 @@ def tree(link, pin):
     return {row["path"]: row for row in result["tree"] if eligible(row)}
 
 
-def files(link, selection):
+def files(link, selection, include_ids=False):
     rows = tree(link, selection)
     paths = selection.paths
     if len(set(paths)) != len(paths) or any(p not in rows for p in paths):
@@ -75,6 +75,8 @@ def files(link, selection):
             sources[path] = raw.decode("utf-8")
         except UnicodeError:
             raise NexusException("INVALID_BLOB", "Choose plain UTF-8 source files.", 422) from None
+    if include_ids:
+        return {"sources": sources, "blob_ids": {p: rows[p]["sha"] for p in paths}}
     return sources
 
 
@@ -98,12 +100,12 @@ def server(link):
     @mcp.tool()
     def list_files(pin: Pin):
         return execute(lambda repo, ref: [
-            {"path": path, "size": row["size"]} for path, row in tree(repo, ref).items()
+            {"path": path, "size": row["size"], "blob_id": row["sha"]} for path, row in tree(repo, ref).items()
         ], pin)
 
     @mcp.tool()
-    def read_files(selection: Selection):
-        return execute(files, selection)
+    def read_files(selection: Selection, include_ids: bool = False):
+        return execute(files, selection, include_ids)
 
     return mcp
 
