@@ -52,8 +52,11 @@ class RepositoryReview(RoadmapScope):
 def review(data: RepositoryReview, identity: Identity, project: OwnedProject, db: Database):
     def generate():
         selection = data.selection
-        sources = repository_mcp.call(identity, project, "read_files", selection=selection.model_dump())
+        result = repository_mcp.call(identity, project, "read_files",
+                                     selection=selection.model_dump(), include_ids=True)
+        revision = selection.model_dump(exclude={"paths"})
+        revision["blob_ids"] = result["blob_ids"]
         return build_report(db, data, create_llm_provider(),
-                            revision=selection.model_dump(exclude={"paths"}), files=sources)
+                            revision=revision, files=result["sources"])
 
     return submit(db, identity, data, generate)

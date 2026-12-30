@@ -299,11 +299,18 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Review branch again" }).click();
   await page.getByRole("button", { name: "Browse files" }).click();
   await expect(page.getByLabel("src/demo.py")).toBeChecked();
+  await expect(page.getByText("Changed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Compare commits on GitHub" })).toHaveAttribute(
+    "href", "https://github.com/team/demo/compare/" + "a".repeat(40) + ".." + "c".repeat(40),
+  );
   await page.getByRole("button", { name: "Reuse roadmap selection" }).click();
   await expect(page.getByLabel("Implement demo")).toBeChecked();
   await page.getByRole("button", { name: "Run review" }).click();
   await expect(page.getByText("completed", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "cccccccccccc" })).toBeVisible();
+  await page.getByRole("button", { name: "Review branch again" }).click();
+  await page.getByRole("button", { name: "Browse files" }).click();
+  await expect(page.getByText("Unchanged", { exact: true })).toBeVisible();
   await nav(page, "GitHub");
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByLabel("Owner and repository")).toBeVisible();
