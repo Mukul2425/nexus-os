@@ -2,17 +2,23 @@
 
 Nexus OS helps you check a roadmap against a selected GitHub revision or an uploaded snapshot. Compare saved reviews, inspect source lines, record engineering decisions and turn the next actions into editable tasks. Each private project also has streaming chat, versioned documents, memories and bounded agent tasks.
 
-[v1.5.0 release candidate and test results](docs/V1.5.0.md) · [Continuity](docs/V1.4.0.md) · [Connected beta](docs/V1.3.0.md) · [Previous workspace release](docs/V1.2.0.md) · [Product plan](docs/PRODUCT_PLAN.md) · [API and identity](docs/V1.1.0.md) · [Reliability baseline](docs/V1.0.1.md)
+[v1.6.0 pilot guide and results](docs/V1.6.0.md) · [v1.5.0 release candidate](docs/V1.5.0.md) · [Continuity](docs/V1.4.0.md) · [Connected beta](docs/V1.3.0.md) · [Previous workspace release](docs/V1.2.0.md) · [Product plan](docs/PRODUCT_PLAN.md) · [API and identity](docs/V1.1.0.md) · [Reliability baseline](docs/V1.0.1.md)
 
 ![Nexus OS progress dashboard with sample findings](docs/screenshots/demo.png)
 
 ## Try the guided demo
 
-With Docker Compose and Python 3 installed, run `python3 scripts/demo.py` from the repository root. Open [the local demo](http://127.0.0.1:3015), create an account with the printed invitation and select **Explore demo**. No Gemini key or GitHub login is needed. The first build downloads dependencies. **Open review** shows how two sample snapshots differ. **Draft task** lets you edit a suggested change. External operations are disabled in this mode.
+With Docker Compose and Python 3 installed, run `python3 scripts/demo.py` from the repository root. Open [the local demo](http://127.0.0.1:3016), create an account with the printed invitation and select **Explore demo**. No Gemini key or GitHub login is needed. The first build downloads dependencies. **Open review** shows how two sample snapshots differ. **Draft task** lets you edit a suggested change. External operations are disabled in this mode.
 
 Run `python3 scripts/demo.py stop` to stop the demo. Its separate Docker volume retains accounts and projects. Each launch creates a fresh invitation for registration.
 
-## Run v1.5.0 locally
+## Evaluate a review
+
+Open a saved report and choose **Evaluate review**. Check the cited code, judge how useful selected decisions were and optionally record comparative times. **Pilot** shows project totals and exports counts without notes, project names or source code. You can practice on the guided sample. Its two built-in reviews are excluded from results.
+
+With both apps installed and the web app built, run `backend/.venv/bin/python scripts/pilot.py` from the repository root for the invitation-only local demo without Docker. Use [the pilot guide](docs/V1.6.0.md) for a connected trial, reporting and recovery.
+
+## Run v1.6.0 locally
 
 Use Python 3.14 and Node.js 24. Start each terminal in the repository root. The pilot uses one API process and one Next.js process on loopback.
 
@@ -28,12 +34,12 @@ python -m pip check
 
 If `backend/.env` is absent, copy `backend/.env.example` to it. Set `GEMINI_API_KEY` in the backend only. Indexing and generation send data to Gemini and may consume quota. Use material you have permission to share.
 
-The following paths start a separate workspace. Keep both settings on every restart. To upgrade an existing workspace, first follow the [backup and migration notes](docs/V1.5.0.md#upgrade-and-recovery).
+The following paths start a separate workspace. Keep both settings on every restart. To upgrade an existing workspace, first follow the [backup and migration notes](docs/V1.6.0.md#upgrade-and-recovery).
 
 ```bash
-mkdir -p workspace_v150
-export DATABASE_URL=sqlite:///./workspace_v150/nexus.db
-export CHROMA_PATH=./workspace_v150/chroma
+mkdir -p workspace_v160
+export DATABASE_URL=sqlite:///./workspace_v160/nexus.db
+export CHROMA_PATH=./workspace_v160/chroma
 python -m alembic upgrade head
 python -m alembic check
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
