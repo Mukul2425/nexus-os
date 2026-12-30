@@ -16,7 +16,8 @@ type Link = {
   expires: number;
 };
 type Branch = { name: string; sha: string };
-type Source = { path: string; size: number; blob_id: string };
+import { role, type Source } from "./discovery";
+import DiscoveryPanel from "./discovery-panel";
 
 function SelectionChanges({
   prior,
@@ -240,6 +241,7 @@ function Browser({
   const [pin, setPin] = useState<Pin>();
   const [rows, setRows] = useState<Source[]>([]);
   const [paths, select] = useState<string[]>([]);
+  const [area, focus] = useState("");
   const [query, filter] = useState("");
   const action = useAction();
   const current = branches.data?.find((b) => b.name === branch);
@@ -248,6 +250,7 @@ function Browser({
     setPin(undefined);
     setRows([]);
     select([]);
+    focus("");
     filter("");
     action.clear();
   }
@@ -255,7 +258,7 @@ function Browser({
     .filter((r) => paths.includes(r.path))
     .reduce((sum, r) => sum + r.size, 0);
   const visible = rows.filter((r) =>
-    r.path.toLowerCase().includes(query.trim().toLowerCase()),
+    (!area || role(r.path) === area) && r.path.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <>
@@ -356,6 +359,7 @@ function Browser({
           </div>
         )}
       </section>
+      {pin && <DiscoveryPanel files={rows} area={area} focus={focus} filter={filter} />}
       {pin && (
         <section className="panel box stack">
           <div className="row wrap between">
