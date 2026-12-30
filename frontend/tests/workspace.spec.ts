@@ -291,6 +291,8 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Connect repository" }).click();
   await page.getByRole("combobox", { name: "Branch" }).selectOption("develop");
   await page.getByRole("button", { name: "Browse files" }).click();
+  await expect(page.getByRole("heading", { name: "Repository map" })).toBeVisible();
+  await expect(page.getByText(/Python 1/)).toBeVisible();
   await page.getByLabel("src/demo.py").check();
   await expect(page.getByText(/1\/6 files/)).toBeVisible();
   await page.screenshot({

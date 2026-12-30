@@ -1214,3 +1214,7 @@ fieldset input {
   .pilotStats, .pilotDetails { grid-template-columns: 1fr; gap: 14px; }
   .pilotStats strong { font-size: 25px; }
 }
+
+.discovery { background: linear-gradient(115deg, #fff 45%, #faf4e8); }
+.discovery .distribution { margin-bottom: 10px; }
+.discovery button { overflow-wrap: anywhere; }
