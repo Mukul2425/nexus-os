@@ -6,7 +6,7 @@ import tarfile
 
 root = Path(__file__).resolve().parents[1]
 sha = subprocess.check_output(["git", "rev-parse", "--short=12", "HEAD"], cwd=root, text=True).strip()
-name = f"nexus-os-1.5.0-rc-{sha}"
+name = f"nexus-os-1.6.0-pilot-{sha}"
 target = root / "dist" / (name + ".tar.gz")
 target.parent.mkdir(exist_ok=True)
 subprocess.run(["git", "archive", "--format=tar.gz", "--prefix=" + name + "/",

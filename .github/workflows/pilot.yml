@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: docker compose up --build --wait
-      - name: Check invitation, session and persistence
+      - name: Verify invitations, private evaluations and restored reports
         run: |
           python3 scripts/pilot_smoke.py create
           docker compose down
