@@ -11,6 +11,7 @@ from app.services.discussion import Question, TurnView, ask, turns
 
 from app.api.auth import Database, Identity
 from app.services.submission import submit
+from app.services.pilot import Observation
 from app.core.exceptions import NexusException
 from app.models import Review
 from app.services.continuity import comparison, ordered, dashboard
@@ -88,6 +89,25 @@ def remove(review_id: str, db: Database):
     review = owned_review(db, review_id)
     db.execute(delete(ReviewTurn).where(ReviewTurn.review_id == review_id))
     db.delete(review)
+    db.commit()
+
+
+@router.get("/{review_id}/pilot", response_model=Observation | None)
+def observation(review_id: str, db: Database):
+    return owned_review(db, review_id).pilot
+
+
+@router.put("/{review_id}/pilot", response_model=Observation)
+def observe(review_id: str, data: Observation, db: Database):
+    review = owned_review(db, review_id)
+    review.pilot = data.checked(review.report)
+    db.commit()
+    return review.pilot
+
+
+@router.delete("/{review_id}/pilot", status_code=204)
+def forget_observation(review_id: str, db: Database):
+    owned_review(db, review_id).pilot = None
     db.commit()
 
 
