@@ -1176,3 +1176,18 @@ fieldset input {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.pilotFinding {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(165px, 26%);
+  align-items: start;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.pilotFinding .stack { gap: 9px; }
+.pilotFinding pre { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .pilotFinding { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}

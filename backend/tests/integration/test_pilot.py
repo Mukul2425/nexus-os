@@ -11,7 +11,7 @@ def demo(client):
 def test_private_observation_lifecycle(client, demo):
     path = demo + "/pilot"
     assert client.get(path).json() is None
-    data = {"rating": "mixed", "note": "private field notes"}
+    data = {"rating": "mixed", "note": "private field notes", "evidence": {}}
     assert client.put(path, json=data).json() == data
     assert client.get(path).json() == data
     assert data["note"] not in client.get(demo).text
@@ -27,3 +27,20 @@ def test_private_observation_lifecycle(client, demo):
     client.put(path, json=data)
     assert client.delete(demo).status_code == 204
     assert client.get(path).status_code == 404
+
+
+def test_checks_only_cited_findings(client, demo, db):
+    from app.models import Review
+    path = demo + "/pilot"
+    data = {"rating": "mixed", "evidence": {"1": "supported", "2": "contradicted"}}
+    assert client.put(path, json=data).status_code == 200
+    assert client.get(path).json()["evidence"] == data["evidence"]
+    assert client.get(demo).json()["report"]["findings"][0]["decision"] == "pending"
+    review = db.get(Review, demo.split("/")[-1])
+    report = review.report
+    review.report = {**report, "findings": [*report["findings"][:-1],
+                      {**report["findings"][-1], "evidence": []}]}
+    db.commit()
+    for invalid in [{"4": "supported"}, {"99": "supported"}, {"2": "invented"}]:
+        assert client.put(path, json=dict(data, evidence=invalid)).status_code == 422
+    assert client.get(path).json()["evidence"] == data["evidence"]
