@@ -6,7 +6,6 @@ from sqlalchemy import func, literal_column, select
 
 from app.core.exceptions import NexusException
 from app.models import Review
-from app.models.workspace import ProjectDecision
 
 
 def ordered(db):
@@ -94,8 +93,12 @@ def prioritize(report, changes):
     from app.services.planning import graph, schedule
     regressions = {c["line"] for c in changes if c["kind"] == "possible regression"}
     tasks = schedule(report["findings"], graph(report), regressions)
+    return actions([t for t in tasks if t["stage"] == 1])
+
+
+def actions(ready):
     return [{k: task[k] for k in ("line", "milestone", "next_step", "acceptance", "note", "priority")}
-            for task in tasks if task["stage"] == 1][:3]
+            for task in ready[:3]]
 
 
 def related(db, current):
@@ -133,6 +136,7 @@ def comparison(db, current, baseline=None):
 
 def dashboard(db):
     from itertools import islice
+    from app.services.health import summarize
 
     current = db.scalar(ordered(db).limit(1))
     if not current:
@@ -145,8 +149,7 @@ def dashboard(db):
         rows = item.report["findings"]
         trend.append({**summary(item), "counts": Counter(row["status"] for row in rows),
                       "total": len(rows)})
-    decisions = db.scalar(select(func.count()).select_from(ProjectDecision).where(
-        ProjectDecision.project_id == db.info["project_id"], ProjectDecision.archived.is_(False)))
+    health, ready = summarize(db, current, delta)
     return {"trend": trend, "roadmap": report["roadmap"]["name"], "source": report["snapshot"]["name"],
-            "branch": report["snapshot"].get("branch"), "decisions": decisions,
-            "actions": prioritize(report, delta["changes"]), "totals": delta["totals"]}
+            "branch": report["snapshot"].get("branch"), "decisions": health["active"], "health": health,
+            "actions": actions(ready), "totals": delta["totals"]}

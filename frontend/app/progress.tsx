@@ -7,6 +7,7 @@ import {
 import { useData, type SectionProps } from "./api";
 import { type Action } from "./continuity";
 import { when } from "./ui";
+import { ProjectHealth, type Health } from "./project-health";
 import Landscape from "./landscape";
 
 const states = ["implemented", "partial", "missing", "unknown"] as const;
@@ -19,6 +20,7 @@ type Point = {
   counts: Partial<Record<State, number>>;
 };
 type Progress = {
+  health: Health;
   trend: Point[];
   source: string;
   branch?: string;
@@ -125,6 +127,7 @@ export default function ProgressPanel({ root, go, draft }: SectionProps) {
           </p>
         )}
       </section>
+      <ProjectHealth health={data.health} go={go} review={latest.id} />
       <div className="insights">
         <section className="panel box stack">
           <div className="row between wrap">

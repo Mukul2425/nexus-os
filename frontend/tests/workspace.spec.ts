@@ -25,6 +25,8 @@ test("registration, restore, logout, login and guided demo", async ({
   await page.setViewportSize({ width: 1400, height: 1030 });
   await page.getByRole("button", { name: "Explore demo" }).click();
   await expect(page.getByText("Offline trips.md")).toBeVisible();
+  await expect(page.getByText("Project health · Sample")).toBeVisible();
+  await expect(page.getByText("Missing implementations · 1")).toBeVisible();
   await page.screenshot({ path: info.outputPath("demo.png") });
   await page.getByRole("button", { name: "Open review" }).click();
   await expect(page.getByText("Compare with")).toBeVisible();

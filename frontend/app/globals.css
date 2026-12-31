@@ -1221,3 +1221,19 @@ fieldset input {
 
 .planView { overflow-wrap: anywhere; }
 .planView progress { width: 100%; height: 12px; accent-color: #24675b; }
+
+.healthCard { background: linear-gradient(115deg,#fff 30%,#f0f6ed); }
+.healthCard h2 svg { color: #24675b; }
+.healthCounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  gap: 12px;
+}
+.healthCounts > div { display: flex; flex-direction: column; }
+.healthCounts strong { font: 750 28px/1.2 var(--display); color: #24675b; }
+.healthCounts span { font-size: 13px; color: var(--muted); }
+@media(max-width: 580px) {
+  .healthCounts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
