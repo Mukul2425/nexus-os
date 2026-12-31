@@ -1237,3 +1237,13 @@ fieldset input {
 @media(max-width: 580px) {
   .healthCounts { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.weeklyReport {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 48dvh;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.6;
+  padding-right: 8px;
+}

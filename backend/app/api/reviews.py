@@ -68,6 +68,12 @@ def pilot_summary(db: Database):
     return overview(db)
 
 
+@router.get("/weekly")
+def weekly_report(db: Database):
+    from app.services.weekly import weekly
+    return weekly(db)
+
+
 @router.get("/progress")
 def progress(db: Database):
     return dashboard(db)

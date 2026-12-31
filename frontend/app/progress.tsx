@@ -127,7 +127,12 @@ export default function ProgressPanel({ root, go, draft }: SectionProps) {
           </p>
         )}
       </section>
-      <ProjectHealth health={data.health} go={go} review={latest.id} />
+      <ProjectHealth
+        root={root}
+        health={data.health}
+        go={go}
+        review={latest.id}
+      />
       <div className="insights">
         <section className="panel box stack">
           <div className="row between wrap">
@@ -155,7 +160,10 @@ export default function ProgressPanel({ root, go, draft }: SectionProps) {
               </button>
             ))
           ) : (
-            <button className="plain" onClick={() => go("reviews", "plan-" + latest.id)}>
+            <button
+              className="plain"
+              onClick={() => go("reviews", "plan-" + latest.id)}
+            >
               No ready tasks · Check implementation plan
             </button>
           )}

@@ -28,6 +28,22 @@ test("registration, restore, logout, login and guided demo", async ({
   await expect(page.getByText("Project health · Sample")).toBeVisible();
   await expect(page.getByText("Missing implementations · 1")).toBeVisible();
   await page.screenshot({ path: info.outputPath("demo.png") });
+  await page.getByRole("button", { name: "Weekly report" }).click();
+  const weekly = page.getByRole("dialog", { name: "Weekly report" });
+  await expect(weekly).toContainText("2 reviews saved");
+  await expect(weekly).toContainText("1 completed");
+  await expect(weekly).toContainText("1 improved");
+  const downloading = page.waitForEvent("download");
+  await weekly.getByRole("button", { name: "Download text" }).click();
+  const report = await downloading;
+  expect(report.suggestedFilename()).toMatch(/^weekly-.*\.txt$/);
+  const content = await (
+    await import("node:fs/promises")
+  ).readFile(await report.path(), "utf8");
+  expect(content).toContain("SAMPLE · Weekly progress and risks");
+  expect(content).toContain("L4 · Check the saved revision");
+  expect(content).not.toContain("write_gpx");
+  await weekly.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Open review" }).click();
   await expect(page.getByText("Compare with")).toBeVisible();
   await page.getByRole("button", { name: "Implementation plan" }).click();
@@ -149,13 +165,21 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByRole("button", { name: "Save decision" }).click();
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
   for (const statement of ["Enable sync", "Disable sync"]) {
-    await page.getByRole("button", {name:"Record decision"}).click();
-    await page.getByLabel("Decision", {exact:true}).fill(statement);
-    await page.getByRole("button", {name:"Save decision"}).click();
+    await page.getByRole("button", { name: "Record decision" }).click();
+    await page.getByLabel("Decision", { exact: true }).fill(statement);
+    await page.getByRole("button", { name: "Save decision" }).click();
   }
-  await expect(page.getByRole("heading",{name:"Potential conflicts"})).toBeVisible();
-  await page.locator("article").filter({hasText:"Disable sync"}).getByText("Archive", {exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Potential conflicts"})).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Potential conflicts" }),
+  ).toBeVisible();
+  await page
+    .locator("article")
+    .filter({ hasText: "Disable sync" })
+    .getByText("Archive", { exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Potential conflicts" }),
+  ).toHaveCount(0);
   await nav(page, "Tasks");
   await page.locator("textarea").fill("Help plan the pilot");
   await page.getByRole("button", { name: "Run task" }).click();
