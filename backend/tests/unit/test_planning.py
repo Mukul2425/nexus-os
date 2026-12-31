@@ -34,3 +34,38 @@ def test_imports_only_resolve_selected_paths():
         dict(source="backend/app/main.py", line=1, target="backend/app/api.py"),
         dict(source="frontend/pages/home.tsx", line=1, target="frontend/components/widget/index.ts")]
     assert not imports({"a.py": "import service", "b/service.py": "", "c/service.py": ""})
+
+def run_order(*items, regressions=()):
+    from app.services.planning import schedule
+    findings = [dict(line=i, milestone=text, status=status, decision=decision,
+                     note="Remember", next_step="Change", acceptance="Verify")
+                for i, (text, status, decision) in enumerate(items, 1)]
+    return schedule(findings, dependencies(findings), regressions)
+
+
+def test_accepted_task_cannot_jump_a_prerequisite():
+    tasks = run_order(("[UI] Screen [depends: API]", "partial", "accepted"),
+                      ("[API] Routes [depends: DB]", "partial", "pending"),
+                      ("[DB] Storage", "missing", "pending"),
+                      ("[TEST] Verify [depends: UI, DB]", "unknown", "pending"))
+    assert [(t["line"], t["stage"]) for t in tasks] == [(3, 1), (2, 2), (1, 3), (4, 4)]
+    assert tasks[2]["priority"] == "Accepted action"
+
+
+def test_blocked_prerequisites_propagate():
+    tasks = run_order(("[AA] One [depends: BB]", "partial", "pending"),
+                      ("[BB] Two [depends: AA]", "partial", "pending"),
+                      ("[CC] Three [depends: BB]", "partial", "accepted"),
+                      ("[DD] Ignored", "partial", "dismissed"),
+                      ("[EE] Next [depends: DD]", "unknown", "pending"))
+    assert len(tasks) == 4 and all(t["stage"] is None and t["blockers"] for t in tasks)
+
+
+def test_priority_and_completed_prerequisites():
+    tasks = run_order(("[DB] Done", "implemented", "pending"),
+                      ("Task [depends: DB]", "missing", "pending"),
+                      ("Concern", "partial", "pending"),
+                      ("Accepted", "partial", "accepted"), regressions={3})
+    assert [t["line"] for t in tasks] == [4, 3, 2]
+    assert all(t["stage"] == 1 for t in tasks)
+    assert tasks[1]["priority"] == "Check regression"

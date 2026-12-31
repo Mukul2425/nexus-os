@@ -175,6 +175,7 @@ test("save and reopen a task and an evidence-backed review", async ({
     page.getByPlaceholder("Add your assessment").first(),
   ).toHaveValue("Verify on staging");
   await page.getByRole("button", {name: "Implementation plan"}).click();
+  await expect(page.getByRole("heading", {name: "Work sequence"})).toBeVisible();
   await expect(page.getByRole("heading", {name: "Coverage and gaps"})).toBeVisible();
   await page.getByRole("button", {name: "Back to review"}).click();
   await page.getByText("Evaluate review").click();

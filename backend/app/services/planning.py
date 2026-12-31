@@ -113,24 +113,73 @@ def coverage(roadmap, selected, files):
                 imports=imports(files or {}))
 
 
-def plan(review):
-    report = review.report
+def graph(report):
     nodes = dependencies(report["findings"])
+    for line in report.get("analysis", {}).get("duplicates", []):
+        nodes[line]["issues"].append("Duplicate milestone ID outside this review")
+    return nodes
+
+
+def plan(review, regressions=()):
+    report = review.report
+    nodes = graph(report)
     analysis = report.get("analysis", {})
     gaps = []
     for row in report["findings"]:
         node = nodes[row["line"]]
-        if row["line"] in analysis.get("duplicates", []):
-            node["issues"].append("Duplicate milestone ID outside this review")
         for issue in node["issues"]:
             gaps.append(dict(line=row["line"], kind="Dependency", detail=issue))
         if row["status"] == "unknown" or not row.get("evidence"):
             gaps.append(dict(line=row["line"], kind="Evidence", detail="Verify with additional sources"))
         elif row["status"] in ("missing", "partial"):
             gaps.append(dict(line=row["line"], kind="Implementation", detail=row["reason"]))
-    return dict(id=review.id, title=review.title, sample=report.get("sample", False),
+    tasks = schedule(report["findings"], nodes, regressions)
+    return dict(tasks=tasks, id=review.id, title=review.title, sample=report.get("sample", False),
                 roadmap=report["roadmap"]["name"], version=report["roadmap"]["version"],
                 source=report["snapshot"]["name"], revision=report["snapshot"].get("sha")
                 or f"v{report['snapshot']['version']}",
                 total=analysis.get("total"), skipped=analysis.get("skipped", []), gaps=gaps,
                 nodes=list(nodes.values()), imports=analysis.get("imports", []))
+
+def schedule(findings, nodes, regressions):
+    """Resolve each prerequisite before sorting within a stage. At most eight lines."""
+    from functools import cache
+
+    rows = {row["line"]: row for row in findings}
+
+    @cache
+    def stage(line):
+        row, node = rows[line], nodes[line]
+        if node["issues"]:
+            return None
+        if row["status"] == "implemented":
+            return 0 if all(stage(n) == 0 for n in node["needs"]) else None
+        if row["decision"] == "dismissed":
+            return None
+        parents = [stage(n) for n in node["needs"]]
+        if None in parents:
+            return None
+        return 1 + max(parents, default=0)
+
+    tasks = []
+    for line, row in rows.items():
+        node = nodes[line]
+        if row["decision"] == "dismissed" or row["status"] == "implemented":
+            continue
+        number = stage(line)
+        blockers = list(node["issues"])
+        blockers.extend(f"L{parent} cannot be scheduled" for parent in node["needs"]
+                        if stage(parent) is None)
+        if row["decision"] == "accepted":
+            priority = "Accepted action"
+        elif line in regressions:
+            priority = "Check regression"
+        else:
+            priority = {"missing": "Missing", "partial": "In progress", "unknown": "Verify evidence"}[row["status"]]
+        refs = [{k: v for k, v in evidence.items() if k in ("line", "source_line", "path", "url")}
+                for evidence in row.get("evidence", [])]
+        task = {k: row[k] for k in ("line", "milestone", "status", "next_step", "acceptance", "note")}
+        tasks.append(dict(**task, priority=priority, stage=number, needs=node["needs"],
+                          blockers=blockers, references=refs))
+    order = ["Accepted action", "Check regression", "Missing", "In progress", "Verify evidence"]
+    return sorted(tasks, key=lambda t: (t["stage"] or 99, order.index(t["priority"]), t["line"]))

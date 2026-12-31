@@ -1,8 +1,15 @@
 import { ArrowLeft } from "lucide-react";
 import { useData, type SectionProps } from "./api";
+import type { Action } from "./continuity";
 import { Loading } from "./ui";
 
+type Task = Action & {
+  stage: number | null; status: string; needs: number[]; blockers: string[];
+  references: {line: number; path?: string; source_line?: number; url?: string}[];
+};
+
 type Plan = {
+  tasks: Task[];
   id: string; title: string; sample: boolean; roadmap: string; version: number;
   source: string; revision: string; total: number | null; skipped: number[];
   nodes: { line: number; tag: string | null; needs: number[]; issues: string[] }[];
@@ -15,6 +22,8 @@ export default function ImplementationPlan({root,id,go,draft}: SectionProps) {
   if (error) return <div role="alert" className="error">{error}<button onClick={reload}>Retry</button>
     <button onClick={() => go("reviews")}>All reviews</button></div>;
   if (!data) return <Loading />;
+  const ready = data.tasks.filter(t => t.stage === 1).length;
+  const blocked = data.tasks.filter(t => t.stage === null).length;
   const edges = data.nodes.filter(n => n.needs.length);
   return (
     <div className="stack planView">
@@ -28,7 +37,39 @@ export default function ImplementationPlan({root,id,go,draft}: SectionProps) {
           <h2>{data.roadmap} · v{data.version}</h2>
           <p>{data.source} · {data.revision.slice(0,12)}</p>
         </div>
+        <div className="row wrap">
+          <span className="badge">{ready} ready</span>
+          <span className="badge partial">{data.tasks.length-ready-blocked} waiting</span>
+          <span className="badge unknown">{blocked} blocked</span>
+        </div>
         <p>Based on the saved selection. No live files or test results were queried.</p>
+      </section>
+      <section className="stack">
+        <h2>Work sequence</h2>
+        {!data.tasks.length && <p>All reviewed findings are implemented or dismissed.</p>}
+        {data.tasks.map((task, i) => (
+          <div className="stack" key={task.line}>
+            {(i === 0 || data.tasks[i-1].stage !== task.stage) &&
+              <div className="eyebrow">{task.stage === null ? "Blocked · resolve prerequisites" :
+                "Stage " + task.stage + (task.stage === 1 ? " · Ready" : " · Waiting")}</div>}
+            <article className="panel box stack">
+              <div className="row between wrap">
+                <span className="badge">L{task.line} · {task.priority}</span>
+                {!!task.needs.length && <small>Requires {task.needs.map(l => "L" + l).join(", ")}</small>}
+              </div>
+              <h3>{task.milestone}</h3>
+              {!!task.blockers.length && <p className="error">{task.blockers.join(" · ")}</p>}
+              <p>{task.next_step}</p>
+              <div><strong>Acceptance test</strong><p>{task.acceptance}</p></div>
+              {task.note && <p>Review note · {task.note}</p>}
+              <div className="row wrap">
+                {task.references.map(ref => ref.url ?
+                  <a key={ref.line} className="revision" target="_blank" rel="noreferrer" href={ref.url}>{ref.path} · L{ref.source_line}</a>
+                  : <small key={ref.line}>Snapshot L{ref.line}</small>)}
+              </div>
+            </article>
+          </div>
+        ))}
       </section>
       <section className="panel box stack">
         <h2>Coverage and gaps</h2>

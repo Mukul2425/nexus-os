@@ -76,7 +76,11 @@ def progress(db: Database):
 @router.get("/{review_id}/plan")
 def implementation_plan(review_id: str, db: Database):
     from app.services.planning import plan
-    return plan(owned_review(db, review_id))
+    from app.services.continuity import compare, related
+    review = owned_review(db, review_id)
+    previous = next(related(db, review), None)
+    changes = compare(previous.report, review.report)["changes"] if previous else []
+    return plan(review, {c["line"] for c in changes if c["kind"] == "possible regression"})
 
 
 @router.get("/{review_id}/comparison")
