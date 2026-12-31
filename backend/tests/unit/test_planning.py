@@ -89,3 +89,15 @@ def test_malformed_or_excessive_dependencies_never_schedule():
     for suffix in ("[depends: DB", "[depends: ", "[depends: AA,BB,CC,DD,EE,FF,GG,HH,II]"):
         task = run_order(("Ship " + suffix, "unknown", "pending"))[0]
         assert task["stage"] is None and task["blockers"]
+
+
+def test_typescript_reexports_cycles_and_ambiguity():
+    from app.services.planning import import_map, trace
+    edges, unresolved = import_map({
+        "src/main.ts": 'export { box } from "./ui.js";',
+        "src/ui.tsx": 'import "./main";\nimport "./other";',
+        "src/other.ts": "", "src/other.tsx": ""
+    })
+    assert unresolved == 1
+    assert trace(edges, "src/main.ts") == [dict(path="src/ui.tsx", hops=1)]
+    assert trace(edges, "src/main.ts", reverse=True) == [dict(path="src/ui.tsx", hops=1)]

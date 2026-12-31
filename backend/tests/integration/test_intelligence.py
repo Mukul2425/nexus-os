@@ -98,3 +98,15 @@ def test_search_rejects_stale_pin_session_and_index(client, repo):
     assert client.post("repository/search", json=body).status_code == 403
     client.put("repository", json={"repository":body["repository"]}).raise_for_status()
     assert client.post("repository/search", json=body).status_code == 409
+
+
+def test_search_tracks_dependents_and_unresolved_imports(client, repo):
+    pin, files, _ = repo
+    files["app/store.py"] += "\nfrom .unindexed import cache"
+    data = client.post("repository/index", json=dict(pin, paths=list(files))).json()
+    assert data["unresolved"] == 1
+    assert len(data["imports"]) == 2
+    request = dict(pin, index_id=data["index_id"], query="records")
+    hit = client.post("repository/search", json=request).json()["hits"][0]
+    assert hit["imports"] == []
+    assert hit["dependents"] == [dict(path="app/auth.py", hops=1), dict(path="tests/test_auth.py", hops=2)]

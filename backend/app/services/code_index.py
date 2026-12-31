@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from app.core.exceptions import NexusException
 from app.services import github, repository_mcp as mcp
+from app.services.planning import import_map
 
 INDEX_BYTES = 192_000
 
@@ -14,6 +15,8 @@ class Snapshot:
     eligible: int
     blobs: dict[str, str]
     files: dict[str, str] = field(repr=False)
+    edges: list[dict]
+    unresolved: int
     id: str = field(default_factory=lambda: str(uuid4()))
 
 
@@ -43,10 +46,11 @@ def refresh(link, selection):
             sources[path] = cached[sha]
         # Publish only after every blob is valid. Removed paths disappear together.
         pin = mcp.Pin(**selection.model_dump(exclude={"paths"}))
-        snap = Snapshot(pin, len(rows), blobs, sources)
+        snap = Snapshot(pin, len(rows), blobs, sources, *import_map(sources))
         store.snapshot = snap
         return dict(index_id=snap.id, indexed=len(paths), eligible=len(rows), bytes=total,
-                    fetched=fetched, reused=len(paths) - fetched, paths=paths)
+                    fetched=fetched, reused=len(paths) - fetched, paths=paths,
+                    imports=snap.edges, unresolved=snap.unresolved)
     finally:
         store.lock.release()
 

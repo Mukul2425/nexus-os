@@ -39,14 +39,18 @@ def _target(source, text, paths):
             target = posixpath.normpath(posixpath.join(parent, match[1]))
             if target in paths:
                 return target
+            stems = {target, target + "/index"}
+            if target.endswith(".js") and source.endswith((".ts", ".tsx")):
+                stems.add(target[:-3])
             hits = [p for p in paths if p.endswith((".js", ".jsx", ".ts", ".tsx"))
-                    and _module(p) in {target, target + "/index"}]
+                    and _module(p) in stems]
             if len(hits) == 1:
                 return hits[0]
 
 
-def imports(files):
+def import_map(files):
     edges = {}
+    unresolved = 0
     for path, content in files.items():
         for n, text in enumerate(content.split("\n"), 1):
             if len(text) > 1000:
@@ -54,7 +58,32 @@ def imports(files):
             target = _target(path, text, files)
             if target and target != path:
                 edges.setdefault((path, target), dict(source=path, line=n, target=target))
-    return list(edges.values())
+            elif not target and (
+                (path.endswith(".py") and re.match(r"^\s*from\s+\.", text))
+                or (path.endswith((".js", ".jsx", ".ts", ".tsx")) and SCRIPT.match(text))
+            ):
+                unresolved += 1
+    return list(edges.values()), unresolved
+
+
+def imports(files):
+    return import_map(files)[0]
+
+
+def trace(edges, start, *, reverse=False):
+    """Breadth-first import distances within the selected files."""
+    adjacent = defaultdict(set)
+    source, target = ("target", "source") if reverse else ("source", "target")
+    for edge in edges:
+        adjacent[edge[source]].add(edge[target])
+    seen = {start: 0}
+    queue = [start]
+    for path in queue:
+        for other in sorted(adjacent[path]):
+            if other not in seen:
+                seen[other] = seen[path] + 1
+                queue.append(other)
+    return [dict(path=p, hops=seen[p]) for p in queue[1:]]
 
 
 def dependencies(findings):
