@@ -38,7 +38,7 @@ type Finding = {
 export type Report = Summary & {
   report: {
     sample?: boolean;
-    reassessment?: {baseline:string; sha:string; previous_count:number};
+    reassessment?: { baseline: string; sha: string; previous_count: number };
     findings: Finding[];
     roadmap: Doc;
     snapshot: {
@@ -297,10 +297,21 @@ export default function Reviews({
     select([1, 2, 3]);
   }
   const report = saved.data?.report;
-  const checks = useData<Checks>(id === "new" ? root + "decisions/checks" :
-    report?.engineering_decisions?.length ? root + "decisions/checks?review_id=" + id : null);
-  const relevant = id === "new" ? included : report?.engineering_decisions?.map(d => d.id) || [];
-  const conflicting = checks.data?.conflicts.filter(group => group.ids.some(key => relevant.includes(key))) || [];
+  const checks = useData<Checks>(
+    id === "new"
+      ? root + "decisions/checks"
+      : report?.engineering_decisions?.length
+        ? root + "decisions/checks?review_id=" + id
+        : null,
+  );
+  const relevant =
+    id === "new"
+      ? included
+      : report?.engineering_decisions?.map((d) => d.id) || [];
+  const conflicting =
+    checks.data?.conflicts.filter((group) =>
+      group.ids.some((key) => relevant.includes(key)),
+    ) || [];
   const options = docs.data?.map((d) => (
     <option key={d.id} value={d.id}>
       {d.name} · v{d.version}
@@ -321,13 +332,28 @@ export default function Reviews({
           )}
         </header>
       )}
-      {checks.error && <p role="alert" className="error">{checks.error}</p>}
+      {checks.error && (
+        <p role="alert" className="error">
+          {checks.error}
+        </p>
+      )}
       {(!!conflicting.length || !!checks.data?.retired.length) && (
         <div className="panel box stack">
           <strong>Check decision context</strong>
-          {conflicting.map(group => <p key={group.kind+group.topic}>Potential conflict · {group.topic}</p>)}
-          {!!checks.data?.retired.length && <p>{checks.data.retired.length} saved decisions have since been archived or removed.</p>}
-          <button className="plain" onClick={() => go("decisions")}>Inspect decisions</button>
+          {conflicting.map((group) => (
+            <p key={group.kind + group.topic}>
+              Potential conflict · {group.topic}
+            </p>
+          ))}
+          {!!checks.data?.retired.length && (
+            <p>
+              {checks.data.retired.length} saved decisions have since been
+              archived or removed.
+            </p>
+          )}
+          <button className="plain" onClick={() => go("decisions")}>
+            Inspect decisions
+          </button>
         </div>
       )}
       {issue && (
@@ -657,8 +683,22 @@ export default function Reviews({
               <p key={i}>Memory · {m}</p>
             ))}
           </section>
-          {report.reassessment && <p className="panel box">Focused reassessment · {report.findings.length} of {report.reassessment.previous_count} previous lines reviewed. Other lines were not checked. <button className="plain" onClick={()=>go("reviews",report.reassessment!.baseline)}>Open source review</button></p>}
-          {report.snapshot.sha && <Changes root={root} item={saved.data} go={go} />}
+          {report.reassessment && (
+            <p className="panel box">
+              Focused reassessment · {report.findings.length} of{" "}
+              {report.reassessment.previous_count} previous lines reviewed.
+              Other lines were not checked.{" "}
+              <button
+                className="plain"
+                onClick={() => go("reviews", report.reassessment!.baseline)}
+              >
+                Open source review
+              </button>
+            </p>
+          )}
+          {report.snapshot.sha && (
+            <Changes root={root} item={saved.data} go={go} />
+          )}
           <Comparison
             root={root}
             id={id}

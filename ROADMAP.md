@@ -9,7 +9,8 @@
 - [v1.4.0 project continuity](docs/V1.4.0.md) merged into develop.
 - [v1.5.0 release candidate](docs/V1.5.0.md) merged into develop.
 - [v1.6.0 private pilot](docs/V1.6.0.md) merged into develop.
-- [v1.7.0 repository planning](docs/V1.7.0.md) adds repository maps, file suggestions and dependency-aware plans with portable task exports.
+- [v1.7.0 repository planning](docs/V1.7.0.md) merged into develop.
+- [v1.8.0 continuous project intelligence](docs/V1.8.0.md) adds on-demand change checks, focused reassessments, decision warnings, project health and weekly reports.
 - Next, measure citation quality with human reviewers, decision usefulness, time saved and repeat use during a private pilot. See the [product plan](docs/PRODUCT_PLAN.md#release-decision).
 
 # Completed Milestones

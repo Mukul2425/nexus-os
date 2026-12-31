@@ -39,6 +39,11 @@ assert len(projects) == 2
 demo = "projects/" + next(p["id"] for p in projects if p["demo"])
 progress = call(demo + "/reviews/progress")
 assert len(progress["trend"]) == 2 and progress["totals"]["completed"] == 1
+assert progress["health"]["ready"] == 1 and progress["health"]["waiting"] == 1
+weekly = call(demo + "/reviews/weekly")
+assert weekly["count"] == weekly["matched"] == 2 and weekly["health"]["sample"]
+assert weekly["totals"]["completed"] == 1 and weekly["actions"][0]["line"] == 4
+assert "Restore exercise" not in json.dumps(weekly)
 observation = demo + "/reviews/" + progress["trend"][0]["id"] + "/pilot"
 plan = call(demo + "/reviews/" + progress["trend"][0]["id"] + "/plan")
 assert [task["line"] for task in plan["tasks"]] == [4, 3]

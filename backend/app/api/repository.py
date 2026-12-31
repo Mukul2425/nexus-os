@@ -82,7 +82,7 @@ def generate_review(data, db, identity, project, prior=None):
         changed = {path for path, blob in result["blob_ids"].items()
                    if source.get("blob_ids", {}).get(path) != blob}
         expected = changes.impact(prior.report, changed)
-        lines = [a["line"] for a in expected] or [r["line"] for r in prior.report["findings"]]
+        lines = [a["line"] for a in expected]
         if not changed or data.lines != lines:
             raise NexusException("INVALID_IMPACT", "Changes no longer match. Check the branch again.", 409)
     return build_report(db, data, create_llm_provider(),
