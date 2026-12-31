@@ -127,3 +127,11 @@ backend/demo_v180/
 backend/pilot_v180/
 backend/workspace_v180/
 /dist/
+
+# Release-independent local storage
+/backend/workspace/
+/backend/pilot/
+/backend/demo/
+/backend/workspace_v*/
+/backend/pilot_v*/
+/backend/demo_v*/
