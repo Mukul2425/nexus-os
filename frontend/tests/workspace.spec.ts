@@ -28,7 +28,16 @@ test("registration, restore, logout, login and guided demo", async ({
   await page.screenshot({ path: info.outputPath("demo.png") });
   await page.getByRole("button", { name: "Open review" }).click();
   await expect(page.getByText("Compare with")).toBeVisible();
-  await page.getByRole("button", { name: "Draft task" }).first().click();
+  await page.getByRole("button", { name: "Implementation plan" }).click();
+  await expect(page.getByText("Stage 2 · Waiting")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draft task" })).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath("plan.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.setViewportSize({ width: 1400, height: 1030 });
+  await page.getByRole("button", { name: "Draft task" }).click();
   await expect(page.locator("textarea")).toHaveValue(/conflict warning/);
   await page.getByLabel("Project settings").click();
   await page.getByText("Clear review history").click();
@@ -174,10 +183,24 @@ test("save and reopen a task and an evidence-backed review", async ({
   await expect(
     page.getByPlaceholder("Add your assessment").first(),
   ).toHaveValue("Verify on staging");
-  await page.getByRole("button", {name: "Implementation plan"}).click();
-  await expect(page.getByRole("heading", {name: "Work sequence"})).toBeVisible();
-  await expect(page.getByRole("heading", {name: "Coverage and gaps"})).toBeVisible();
-  await page.getByRole("button", {name: "Back to review"}).click();
+  await page.getByRole("button", { name: "Implementation plan" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Work sequence" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Coverage and gaps" }),
+  ).toBeVisible();
+  for (const format of ["Markdown", "JSON"]) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Plan " + format }).click();
+    const stream = await (await pending).createReadStream();
+    let content = "";
+    for await (const chunk of stream) content += chunk.toString();
+    expect(content).not.toContain("Verify on staging");
+    if (format === "JSON") expect(JSON.parse(content).tasks[0].stage).toBe(1);
+    else expect(content).toContain("Acceptance test");
+  }
+  await page.getByRole("button", { name: "Back to review" }).click();
   await page.getByText("Evaluate review").click();
   await page
     .getByLabel("Evidence for line")
@@ -295,7 +318,9 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Connect repository" }).click();
   await page.getByRole("combobox", { name: "Branch" }).selectOption("develop");
   await page.getByRole("button", { name: "Browse files" }).click();
-  await expect(page.getByRole("heading", { name: "Repository map" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Repository map" }),
+  ).toBeVisible();
   await expect(page.getByText(/Python 1/)).toBeVisible();
   await page.getByLabel("src/demo.py").check();
   await expect(page.getByText(/1\/6 files/)).toBeVisible();

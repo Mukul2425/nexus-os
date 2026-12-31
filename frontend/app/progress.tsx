@@ -152,7 +152,9 @@ export default function ProgressPanel({ root, go, draft }: SectionProps) {
               </button>
             ))
           ) : (
-            <p>No remaining recommendations in this review.</p>
+            <button className="plain" onClick={() => go("reviews", "plan-" + latest.id)}>
+              No ready tasks · Check implementation plan
+            </button>
           )}
         </section>
         <section className="panel box stack">
