@@ -257,8 +257,10 @@ function Browser({
   const total = rows
     .filter((r) => paths.includes(r.path))
     .reduce((sum, r) => sum + r.size, 0);
-  const visible = rows.filter((r) =>
-    (!area || role(r.path) === area) && r.path.toLowerCase().includes(query.trim().toLowerCase()),
+  const visible = rows.filter(
+    (r) =>
+      (!area || role(r.path) === area) &&
+      r.path.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <>
@@ -359,7 +361,14 @@ function Browser({
           </div>
         )}
       </section>
-      {pin && <DiscoveryPanel files={rows} area={area} focus={focus} filter={filter} />}
+      {pin && (
+        <DiscoveryPanel
+          files={rows}
+          area={area}
+          focus={focus}
+          filter={filter}
+        />
+      )}
       {pin && (
         <section className="panel box stack">
           <div className="row wrap between">

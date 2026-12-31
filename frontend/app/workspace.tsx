@@ -105,11 +105,16 @@ export default function Workspace({
     drawer(false);
   };
   const demoButton = (
-    <button disabled={action.busy} onClick={() => action.run(async () => {
-      const demo = await api<Project>("projects/demo", "POST");
-      projects.reload();
-      select(demo.id);
-    })}>
+    <button
+      disabled={action.busy}
+      onClick={() =>
+        action.run(async () => {
+          const demo = await api<Project>("projects/demo", "POST");
+          projects.reload();
+          select(demo.id);
+        })
+      }
+    >
       <BookOpenCheck /> Explore demo
     </button>
   );
@@ -284,11 +289,14 @@ export default function Workspace({
                   private workspace.
                 </p>
                 <div className="row wrap">
-                <button className="primary" onClick={() => show("New project")}>
-                  <Plus />
-                  New project
-                </button>
-                {demoButton}
+                  <button
+                    className="primary"
+                    onClick={() => show("New project")}
+                  >
+                    <Plus />
+                    New project
+                  </button>
+                  {demoButton}
                 </div>
               </Empty>
             </div>
@@ -325,7 +333,10 @@ export default function Workspace({
               {project.demo && (
                 <div className="panel box">
                   <div className="eyebrow">Guided demo · Sample data</div>
-                  <p>Open the latest review, compare the two versions and draft a task for a missing feature. These steps use no AI quota.</p>
+                  <p>
+                    Open the latest review, compare the two versions and draft a
+                    task for a missing feature. These steps use no AI quota.
+                  </p>
                 </div>
               )}
               <ProgressPanel {...props} />
@@ -397,34 +408,48 @@ export default function Workspace({
                 New project
               </button>
               {!projects.data?.some((p) => p.demo) && demoButton}
-              <button disabled={action.busy} onClick={() =>
-                confirm("End every active session for your account, including this one?") &&
-                action.run(async () => {
-                  await api("auth/logout-all", "POST");
-                  location.hash = "";
-                  end();
-                })
-              }>
+              <button
+                disabled={action.busy}
+                onClick={() =>
+                  confirm(
+                    "End every active session for your account, including this one?",
+                  ) &&
+                  action.run(async () => {
+                    await api("auth/logout-all", "POST");
+                    location.hash = "";
+                    end();
+                  })
+                }
+              >
                 <LogOut /> Sign out everywhere
               </button>
             </div>
           ) : modal === "Clear review history" ? (
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              const name = new FormData(event.currentTarget).get("name");
-              action.run(async () => {
-                await api(root + "clear-reviews", "POST", { name });
-                setDraft(undefined);
-                show("");
-                go("reviews");
-                setHistoryVersion((v) => v + 1);
-              });
-            }}>
-              <p>Permanently delete all saved reviews, excerpts, feedback and follow-up discussions in this project. Documents, chats, tasks, exports and backups remain.</p>
-              <label>Type {project?.name} to confirm
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const name = new FormData(event.currentTarget).get("name");
+                action.run(async () => {
+                  await api(root + "clear-reviews", "POST", { name });
+                  setDraft(undefined);
+                  show("");
+                  go("reviews");
+                  setHistoryVersion((v) => v + 1);
+                });
+              }}
+            >
+              <p>
+                Permanently delete all saved reviews, excerpts, feedback and
+                follow-up discussions in this project. Documents, chats, tasks,
+                exports and backups remain.
+              </p>
+              <label>
+                Type {project?.name} to confirm
                 <input name="name" autoComplete="off" required autoFocus />
               </label>
-              <button className="danger" disabled={action.busy}>Delete reviews permanently</button>
+              <button className="danger" disabled={action.busy}>
+                Delete reviews permanently
+              </button>
             </form>
           ) : (
             <form
@@ -469,7 +494,10 @@ export default function Workspace({
                 {modal === "New project" ? "Create project" : "Save changes"}
               </button>
               {modal === "Project settings" && (
-                <button type="button" onClick={() => show("Clear review history")}>
+                <button
+                  type="button"
+                  onClick={() => show("Clear review history")}
+                >
                   Clear review history
                 </button>
               )}

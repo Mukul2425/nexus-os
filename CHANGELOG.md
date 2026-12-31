@@ -1,3 +1,10 @@
+## v1.7.0 — Repository analysis and planning
+
+- Browse a map of eligible GitHub paths and review local filename suggestions for selected milestones.
+- Link prerequisites by ID, inspect possible imports and see missing evidence separately from incomplete work.
+- Draft ready tasks and export implementation plans to Markdown or JSON.
+- Keep database revision 160. See the [planning and evaluation guide](docs/V1.7.0.md).
+
 ## v1.6.0 — Private pilot
 
 - Evaluate saved reviews, check cited evidence and compare recommendations with and without selected project context.

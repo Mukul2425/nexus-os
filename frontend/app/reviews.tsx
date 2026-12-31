@@ -3,7 +3,7 @@ import type { Source } from "./discovery";
 import type { Decision } from "./decisions";
 import { Discussion } from "./discussion";
 import { Comparison } from "./continuity";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -187,7 +187,7 @@ function Row({
 
 type ReviewProps = Pick<SectionProps, "root" | "id" | "go" | "draft"> & {
   prior?: Report["report"];
-  discovery?: {files: Source[]; select: (paths: string[]) => void};
+  discovery?: { files: Source[]; select: (paths: string[]) => void };
   selection?: {
     repository: string;
     branch: string;
@@ -215,11 +215,20 @@ export default function Reviews({
   const [included, include] = useState<string[]>([]);
   const records = useData<Decision[]>(id === "new" ? root + "decisions" : null);
   const active = records.data?.filter((d) => !d.archived) || [];
-  const memories = useData<Memories>(id === "new" ? root + "memories?limit=1000" : null);
+  const memories = useData<Memories>(
+    id === "new" ? root + "memories?limit=1000" : null,
+  );
   const snapshot = docs.data?.find((d) => d.id === code);
   const roadmap = docs.data?.find((d) => d.id === plan);
   const text = useData<Revision>(
     roadmap ? root + "documents/" + plan + "?version=" + roadmap.version : null,
+  );
+  const milestones = useMemo(
+    () =>
+      text.data?.content
+        .split(/\r\n?|\n/)
+        .filter((_, i) => lines.includes(i + 1)) ?? [],
+    [text.data, lines],
   );
   const saved = useData<Report>(id && id !== "new" ? url + "/" + id : null);
   const issue =
@@ -460,7 +469,10 @@ export default function Reviews({
           {text.data && (
             <fieldset>
               <legend>Roadmap lines · {lines.length}/8</legend>
-              <small>Optional dependencies use IDs like [AUTH] Sign in and [UI] Dashboard [depends: AUTH]. Select prerequisites too.</small>
+              <small>
+                Optional dependencies use IDs like [AUTH] Sign in and [UI]
+                Dashboard [depends: AUTH]. Select prerequisites too.
+              </small>
               <div>
                 {text.data.content.split(/\r\n?|\n/).map(
                   (item, i) =>
@@ -488,8 +500,11 @@ export default function Reviews({
             </fieldset>
           )}
           {selection && discovery && text.data && lines.length > 0 && (
-            <Suggestions {...discovery} selected={selection.paths}
-              milestones={text.data.content.split(/\r\n?|\n/).filter((_, i) => lines.includes(i + 1))} />
+            <Suggestions
+              {...discovery}
+              selected={selection.paths}
+              milestones={milestones}
+            />
           )}
           {active.length > 0 && (
             <fieldset>
@@ -571,14 +586,18 @@ export default function Reviews({
           <section className="panel box stack">
             <div className="row between wrap">
               <h2>
-                {report.sample && "Sample data · "}{report.roadmap.name} · v{report.roadmap.version}
+                {report.sample && "Sample data · "}
+                {report.roadmap.name} · v{report.roadmap.version}
               </h2>
               {report.snapshot.sha && (
                 <button onClick={() => go("repository", saved.data!.id)}>
                   Review branch again
                 </button>
               )}
-              <button className="primary" onClick={() => go("reviews", "plan-" + id)}>
+              <button
+                className="primary"
+                onClick={() => go("reviews", "plan-" + id)}
+              >
                 Implementation plan <ArrowRight />
               </button>
               <button onClick={() => go("pilot", id)}>Evaluate review</button>

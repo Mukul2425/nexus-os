@@ -60,6 +60,6 @@ if __name__ == "__main__":
             with TemporaryDirectory() as temp:
                 run(Path(temp), False, True)
         else:
-            run(backend / ("pilot_v160" if args.connected else "demo_v160"), args.connected, False)
+            run(backend / ("pilot_v170" if args.connected else "demo_v170"), args.connected, False)
     except KeyboardInterrupt:
         pass
