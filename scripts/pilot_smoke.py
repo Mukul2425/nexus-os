@@ -40,6 +40,10 @@ demo = "projects/" + next(p["id"] for p in projects if p["demo"])
 progress = call(demo + "/reviews/progress")
 assert len(progress["trend"]) == 2 and progress["totals"]["completed"] == 1
 observation = demo + "/reviews/" + progress["trend"][0]["id"] + "/pilot"
+plan = call(demo + "/reviews/" + progress["trend"][0]["id"] + "/plan")
+assert [task["line"] for task in plan["tasks"]] == [4, 3]
+assert [task["stage"] for task in plan["tasks"]] == [1, 2]
+assert plan["tasks"][1]["needs"] == [4]
 if sys.argv[1] == "create":
     call(observation, {"rating": "mixed", "note": "Restore exercise", "evidence": {"1": "supported"},
                        "usual_minutes": 25, "nexus_minutes": 15}, method="PUT")

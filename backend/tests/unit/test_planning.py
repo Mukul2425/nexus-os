@@ -69,3 +69,23 @@ def test_priority_and_completed_prerequisites():
     assert [t["line"] for t in tasks] == [4, 3, 2]
     assert all(t["stage"] == 1 for t in tasks)
     assert tasks[1]["priority"] == "Check regression"
+
+def test_unselected_duplicate_id_blocks_work_without_storing_hidden_text():
+    from app.services.planning import coverage, graph
+    original = {1: "[AA] Selected", 2: "[aa] Unselected confidential line", 3: "Next [depends: AA]"}
+    analysis = coverage(original, [1, 3], {})
+    assert analysis["duplicates"] == [1] and "confidential" not in str(analysis)
+    nodes = graph(dict(analysis=analysis, findings=[dict(line=n, milestone=original[n]) for n in [1, 3]]))
+    assert nodes[1]["issues"] and nodes[3]["needs"] == [1]
+
+
+def test_unreviewed_preview_is_bounded_and_counts_all_lines():
+    from app.services.planning import coverage
+    analysis = coverage({i: "Text" for i in range(1, 200)}, [1], {})
+    assert analysis["total"] == 199 and analysis["skipped"] == list(range(2, 22))
+
+
+def test_malformed_or_excessive_dependencies_never_schedule():
+    for suffix in ("[depends: DB", "[depends: ", "[depends: AA,BB,CC,DD,EE,FF,GG,HH,II]"):
+        task = run_order(("Ship " + suffix, "unknown", "pending"))[0]
+        assert task["stage"] is None and task["blockers"]

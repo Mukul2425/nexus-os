@@ -8,7 +8,8 @@
 - [v1.3.0 connected beta](docs/V1.3.0.md) merged into develop.
 - [v1.4.0 project continuity](docs/V1.4.0.md) merged into develop.
 - [v1.5.0 release candidate](docs/V1.5.0.md) merged into develop.
-- [v1.6.0 private pilot](docs/V1.6.0.md) includes optional review evaluations, project metrics, file change indicators and local pilot tooling.
+- [v1.6.0 private pilot](docs/V1.6.0.md) merged into develop.
+- [v1.7.0 repository planning](docs/V1.7.0.md) adds repository maps, file suggestions and dependency-aware plans with portable task exports.
 - Next, measure citation quality with human reviewers, decision usefulness, time saved and repeat use during a private pilot. See the [product plan](docs/PRODUCT_PLAN.md#release-decision).
 
 # Completed Milestones

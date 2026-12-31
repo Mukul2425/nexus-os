@@ -9,7 +9,7 @@ from app.services.continuity import key
 PYTHON = re.compile(r"^\s*(?:from\s+([.\w]+)\s+import\s+(\w+)|import\s+([.\w]+))")
 SCRIPT = re.compile(r"""^\s*(?:(?:import|export)\b[^;]*?\sfrom\s*|import\s*|(?:const|let|var)\s+[^=;]+= *require\(\s*)['"](\.{1,2}/[^'"]+)['"]""")
 IDENTIFIER = re.compile(r"[a-zA-Z][a-zA-Z0-9_-]{1,63}")
-DEPENDENCIES = re.compile(r"\[depends\s*:\s*([^\]]*)\]", re.I)
+DEPENDENCIES = re.compile(r"\[depends\s*:([^\[\]]*)\]", re.I)
 
 
 def _module(path):
