@@ -29,7 +29,7 @@ def live():
     repo = "Mukul2425/nexus-os"
     info = github.identify(repo, None)
     link = github.Connection(repo, info["id"], info["default_branch"], 0, None)
-    base = "90248b8d3f66a59aac2c0194ad32e95d4ab733f4"
+    base = "e943447264c51c2c783b56a2113a5d51ea9c6789"
     sha = next(row["sha"] for row in mcp.branches(link) if row["name"] == "develop")
     pin = mcp.Comparison(repository=repo, branch="develop", base=base, sha=sha)
     history = mcp.compare_commits(link, pin)

@@ -1,4 +1,4 @@
-Nexus OS · curated implementation excerpts at commit 0927e647d190e6b84f9b8d2a5549c73fa2692bde
+Nexus OS · curated implementation excerpts at commit 04d4c0fedf18bde2b0311d3cc68980ae8e83482d
 Scope limited to the files below. No runtime results are included.
 
 # backend/app/api/auth.py

@@ -11,7 +11,7 @@ from alembic.config import Config
 # Each predicate concerns a specific line of code, not behavior of an entire repository.
 CASES = [
     ("Mukul2425/nexus-os", "develop", "backend/app/api/auth.py",
-     "8affeada67442457e5a1c2a683abde008483de19", "fdb8a6f4b0f548719578da101919955f14b10a77",
+     "97455450faba6ef84a6dfa8c3ebf11305be2b3da", "cff6169da9c836bda835aa3f4ca142a447d01087",
      "def register(credentials: Registration,", "def register(", "completed"),
     ("pallets/flask", "main", "src/flask/__init__.py",
      "293041a290178dc1d526075372960c3ca589d366", "d22bfcd4cfe3b93daddfce8521f77447ca8d6b84",

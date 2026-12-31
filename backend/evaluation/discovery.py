@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 CASES = [
-    ("Mukul2425/nexus-os", "90248b8d3f66a59aac2c0194ad32e95d4ab733f4", [
+    ("Mukul2425/nexus-os", "e943447264c51c2c783b56a2113a5d51ea9c6789", [
         ("Register private accounts", "backend/app/api/auth.py"),
         ("Support document upload", "backend/app/api/documents.py"),
         ("Save engineering decisions", "backend/app/api/decisions.py"),
