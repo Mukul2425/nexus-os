@@ -44,3 +44,47 @@ def test_health_reports_blocking_and_partial_coverage(client, db):
     result = client.get("reviews/progress").json()["health"]
     assert result["outside"] == 3 and result["evidence"] == 1
     assert result["blocked"] == 1 and not result["ready"]
+
+
+def test_weekly_window_baseline_and_privacy(client, db):
+    from app.services.weekly import weekly
+    now = datetime(2026, 3, 2)
+    start = now - timedelta(days=7)
+    client.get("reviews/progress").raise_for_status()
+    db.info["project_id"] = "test-project"
+    stored(db, 2, start - timedelta(days=2))
+    earlier = stored(db, 1, start - timedelta(seconds=1))
+    earlier.report = {**earlier.report, "findings": [dict(r, note="private-note")
+                      for r in earlier.report["findings"]]}
+    db.commit()
+    assert weekly(db, now)["count"] == 0
+    stored(db, 2, start)
+    other = stored(db, 1, now - timedelta(days=1))
+    other.report = sample("plan", "unrelated", 1)
+    db.commit()
+    stored(db, 2, now)
+    stored(db, 1, now + timedelta(seconds=1))
+    result = weekly(db, now)
+    assert result["count"] == 3 and result["matched"] == 2
+    assert result["baseline"]["created_at"] == earlier.created_at
+    assert result["totals"] == {"completed": 1, "improved": 1, "unchanged": 2}
+    assert result["actions"][0]["line"] == 4
+    for value in ("write_gpx", "private-note", "evidence", "previous_decision"):
+        assert value not in str(result["changes"])
+    assert "private-note" not in str(result) and "write_gpx" not in str(result)
+
+
+def test_weekly_handles_first_review_equal_dates_and_project_isolation(client, db):
+    from app.services.health import utcnow
+    assert client.get("reviews/weekly").json()["count"] == 0
+    now = utcnow()
+    stored(db, 1, now)
+    assert client.get("reviews/weekly").json()["baseline"] is None
+    stored(db, 2, now)
+    data = client.get("reviews/weekly").json()
+    assert data["baseline"]["revision"] == "v1" and data["current"]["revision"] == "v2"
+    assert data["health"]["sample"]
+    client.base_url = "http://testserver/api/v1/"
+    other = client.post("projects", json={"name":"Separate"}).json()["id"]
+    assert client.get(f"projects/{other}/reviews/weekly").json()["count"] == 0
+    assert client.get("auth/usage").json()["used"] == 0

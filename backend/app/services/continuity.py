@@ -101,7 +101,7 @@ def actions(ready):
             for task in ready[:3]]
 
 
-def related(db, current):
+def compatible(db, current):
     roadmap, document, repo, branch = scope(current.report)
     query = ordered(db).where(Review.report["roadmap"]["id"].as_string() == roadmap)
     if document:
@@ -109,6 +109,11 @@ def related(db, current):
     else:
         query = query.where(func.lower(Review.report["snapshot"]["repository"].as_string()) == repo,
                             Review.report["snapshot"]["branch"].as_string() == branch)
+    return query
+
+
+def related(db, current):
+    query = compatible(db, current)
     reached = False
     for review in db.scalars(query).yield_per(10):
         if review.id == current.id:
