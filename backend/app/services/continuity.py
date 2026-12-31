@@ -90,24 +90,12 @@ def compare(before, after):
             "totals": Counter(row["kind"] for row in changes)}
 
 
-def prioritize(findings, changes):
+def prioritize(report, changes):
+    from app.services.planning import graph, schedule
     regressions = {c["line"] for c in changes if c["kind"] == "possible regression"}
-    candidates = []
-    for row in findings:
-        if row["decision"] == "dismissed" or row["status"] == "implemented":
-            continue
-        if row["decision"] == "accepted":
-            rank, reason = 0, "Accepted action"
-        elif row["line"] in regressions:
-            rank, reason = 1, "Check regression"
-        else:
-            rank, reason = {"missing": (2, "Missing"), "partial": (3, "In progress"),
-                            "unknown": (4, "Verify evidence")}[row["status"]]
-        candidates.append((rank, {**{k: row[k] for k in (
-            "line", "milestone", "next_step", "acceptance", "note"
-        )}, "priority": reason}))
-    # Stable sort preserves the review's recommended order for ties.
-    return [item for _, item in sorted(candidates, key=lambda c: c[0])[:3]]
+    tasks = schedule(report["findings"], graph(report), regressions)
+    return [{k: task[k] for k in ("line", "milestone", "next_step", "acceptance", "note", "priority")}
+            for task in tasks if task["stage"] == 1][:3]
 
 
 def related(db, current):
@@ -138,7 +126,7 @@ def comparison(db, current, baseline=None):
     result = compare(previous.report, current.report) if previous else {
         "changes": [], "files_changed": False, "same_revision": False, "totals": {}
     }
-    result["actions"] = prioritize(current.report["findings"], result["changes"])
+    result["actions"] = prioritize(current.report, result["changes"])
     return {**result, "current": summary(current), "baseline": summary(previous) if previous else None,
             "choices": earlier}
 
@@ -161,4 +149,4 @@ def dashboard(db):
         ProjectDecision.project_id == db.info["project_id"], ProjectDecision.archived.is_(False)))
     return {"trend": trend, "roadmap": report["roadmap"]["name"], "source": report["snapshot"]["name"],
             "branch": report["snapshot"].get("branch"), "decisions": decisions,
-            "actions": prioritize(report["findings"], delta["changes"]), "totals": delta["totals"]}
+            "actions": prioritize(report, delta["changes"]), "totals": delta["totals"]}

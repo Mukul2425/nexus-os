@@ -35,3 +35,20 @@ def test_old_reviews_do_not_claim_full_coverage(client, db):
     db.commit()
     plan = client.get("reviews/old/plan").json()
     assert plan["total"] is None and plan["skipped"] == []
+
+
+def test_quick_actions_and_plan_agree_on_blockers(client, db):
+    from app.services.demo import sample
+    report = sample("r", "s", 2)
+    report["findings"][2]["milestone"] = "[SYNC] Sync edits"
+    report["findings"][3]["milestone"] = "[WARN] Warn [depends: SYNC]"
+    db.add(Review(id="linked", project_id="test-project", title="Linked", report=report))
+    db.commit()
+    path = "reviews/linked"
+    client.patch(path, json=dict(line=4, decision="accepted", note="Urgent")).raise_for_status()
+    assert [t["stage"] for t in client.get(path + "/plan").json()["tasks"]] == [1, 2]
+    for url in (path + "/comparison", "reviews/progress"):
+        assert [t["line"] for t in client.get(url).json()["actions"]] == [3]
+    client.patch(path, json=dict(line=3, decision="dismissed", note="Paused")).raise_for_status()
+    assert client.get("reviews/progress").json()["actions"] == []
+    assert client.get(path + "/plan").json()["tasks"][0]["blockers"]
