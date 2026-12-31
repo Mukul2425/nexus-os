@@ -135,3 +135,6 @@ backend/workspace_v180/
 /backend/workspace_v*/
 /backend/pilot_v*/
 /backend/demo_v*/
+
+# Private hosted beta data, invitations, backups and diagnostics
+/.nexus-beta/
