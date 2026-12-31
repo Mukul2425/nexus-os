@@ -60,7 +60,8 @@ from source code. Factor the selected decisions into next steps. Do not cite bla
 
 
 def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
-                 revision=None, files: dict[str, str] | None = None, prior: Review | None = None) -> Review:
+                 revision=None, files: dict[str, str] | None = None, prior: Review | None = None,
+                 guided: dict | None = None) -> Review:
     if (isinstance(data, ReviewRequest) and data.roadmap_id == data.snapshot_id
             or len(set(data.lines)) != len(data.lines)):
         raise NexusException("INVALID_SCOPE", "Select distinct documents and milestones.", 422)
@@ -110,6 +111,8 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
     if locations:
         inputs["file_starts"] = {n: loc["path"] for n, loc in locations.items()
                                  if n == 1 or loc["path"] != locations[n-1]["path"]}
+    if guided:
+        inputs["source_lines"] = {i: loc["source_line"] for i,loc in locations.items()}
     payload = json.dumps(inputs, ensure_ascii=False)
     if len(payload) > 48000:
         raise NexusException("REVIEW_TOO_LARGE", "Use a shorter snapshot or fewer items (48k input limit).", 413)
@@ -122,6 +125,9 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
             field.pop(limit, None)
     for attempt in range(2):
         instruction = INSTRUCTION
+        if guided:
+            instruction += ("\nThese are discontinuous excerpts. source_lines maps snapshot IDs to original "
+                            "locations. Cite snapshot IDs only. Omitted lines give no evidence of absence.")
         if attempt:
             instruction += ("\nYour previous output failed validation. Include every selected line once. "
                             "Use only valid numeric evidence IDs, at most four each. Keep all text brief.")
@@ -142,6 +148,10 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
         "engineering_decisions": records,
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })
+    if guided:
+        from app.services.guidance import check_support
+        guided["withheld"] = check_support(rows)
+        review.report["guidance"] = {k:v for k,v in guided.items() if k not in {"excerpts", "approval"}}
     if prior is not None:
         review.report["reassessment"] = dict(baseline=prior.id, sha=prior.report["snapshot"]["sha"],
                                              previous_count=len(prior.report["findings"]))

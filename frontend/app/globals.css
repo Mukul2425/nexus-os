@@ -1247,3 +1247,20 @@ fieldset input {
   line-height: 1.6;
   padding-right: 8px;
 }
+
+.guided {
+  background: linear-gradient(125deg, #f1f7f4, #fcfaf5);
+  border: 1px solid #cedfd6;
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 24px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guided details { min-width: 0; border-top: 1px solid #d7e4db; padding-top: 12px; }
+.guided summary { margin-bottom: 8px; }
+.guided .fileFilter { width: 100%; height: 38px; }
+.guided .row input { flex: 1; min-width: min(100%, 14rem); }
+.guided pre { max-height: 290px; overflow: auto; overflow-wrap: anywhere; }
+.guided .eyebrow { color: #306b5c; }
+.guided p { font-size: 14px; line-height: 1.55; }
+.guided > button { justify-self: start; }

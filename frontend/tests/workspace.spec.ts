@@ -422,6 +422,31 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Review branch again" }).click();
   await page.getByRole("button", { name: "Browse files" }).click();
   await expect(page.getByText("Unchanged", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Reuse roadmap selection" }).click();
+  await page.getByRole("button", { name: "Guided review" }).click();
+  await page.getByRole("button", { name: "Index and preview" }).click();
+  await expect(page.getByText("Indexed 1 of 1 eligible files")).toBeVisible();
+  await page.getByText("Search indexed code", { exact: true }).click();
+  await page.getByLabel("Search indexed code").fill("demo");
+  await page.getByRole("button", { name: "Find matches" }).click();
+  await expect(
+    page.getByRole("link", { name: "src/demo.py · L1" }),
+  ).toBeVisible();
+  await page.getByText("Search indexed code", { exact: true }).click();
+  await page.getByText("src/demo.py · 4 lines").click();
+  await expect(page.locator(".guided pre").last()).toContainText(
+    "return project.save(findings)",
+  );
+  await page
+    .locator(".guided")
+    .screenshot({ path: info.outputPath("guided.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth),
+  ).resolves.toBe(390);
+  await page.getByRole("button", { name: "Review these excerpts" }).click();
+  await expect(page.getByText("Guided review · excerpts only")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(report);
   await page.getByText("Check for changes").click();
   await page.getByText("Reassess affected lines").click();

@@ -1,4 +1,5 @@
 import Changes from "./changes";
+import { Guided, type Coverage } from "./guided";
 import { Suggestions } from "./suggestions";
 import type { Source } from "./discovery";
 import type { Checks, Decision } from "./decisions";
@@ -38,6 +39,7 @@ type Finding = {
 export type Report = Summary & {
   report: {
     sample?: boolean;
+    guidance?: Coverage;
     reassessment?: { baseline: string; sha: string; previous_count: number };
     findings: Finding[];
     roadmap: Doc;
@@ -59,6 +61,11 @@ function download(item: Report) {
   const markdown = [
     item.report.sample ? "# Sample project review" : "# Project review",
     item.created_at,
+    ...(item.report.guidance
+      ? [
+          `Excerpts only · ${item.report.guidance.line_count} lines · ${item.report.guidance.indexed} of ${item.report.guidance.eligible} eligible files indexed`,
+        ]
+      : []),
     `Roadmap: ${roadmap.name} v${roadmap.version}`,
     snapshot.sha
       ? `GitHub: ${snapshot.name} · ${snapshot.branch} @ ${snapshot.sha}\n\nSelected files: ${snapshot.paths?.join(", ")}`
@@ -242,6 +249,7 @@ export default function Reviews({
     memories.error ||
     saved.error;
   const pending = useRef<{ input: string; key: string } | null>(null);
+  const [guided, setGuided] = useState(false);
   async function run() {
     const params = {
       roadmap_id: plan,
@@ -398,17 +406,44 @@ export default function Reviews({
           className="panel box"
           onSubmit={(e) => {
             e.preventDefault();
-            action.run(run);
+            if (!guided) action.run(run);
           }}
         >
           {selection ? (
             <>
               <h2>Review against a roadmap</h2>
-              <p>
-                Gemini will receive the selected source files, roadmap lines and
-                optional memories. Saved reports retain excerpts after you
-                disconnect.
-              </p>
+              <div className="row wrap">
+                <button
+                  type="button"
+                  aria-pressed={!guided}
+                  className={!guided ? "primary" : ""}
+                  onClick={() => setGuided(false)}
+                >
+                  Full files
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={guided}
+                  className={guided ? "primary" : ""}
+                  onClick={() => setGuided(true)}
+                >
+                  Guided review
+                </button>
+              </div>
+              {guided ? (
+                <p>
+                  Select milestones to find relevant excerpts. Preview the
+                  evidence before using Gemini.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Gemini will receive the selected source files, roadmap lines
+                    and optional memories. Saved reports retain excerpts after
+                    you disconnect.
+                  </p>
+                </>
+              )}
               {prior &&
                 docs.data &&
                 (docs.data.some(
@@ -540,13 +575,17 @@ export default function Reviews({
               </div>
             </fieldset>
           )}
-          {selection && discovery && text.data && lines.length > 0 && (
-            <Suggestions
-              {...discovery}
-              selected={selection.paths}
-              milestones={milestones}
-            />
-          )}
+          {!guided &&
+            selection &&
+            discovery &&
+            text.data &&
+            lines.length > 0 && (
+              <Suggestions
+                {...discovery}
+                selected={selection.paths}
+                milestones={milestones}
+              />
+            )}
           {active.length > 0 && (
             <fieldset>
               <legend>Engineering decisions · {included.length}/5</legend>
@@ -600,27 +639,58 @@ export default function Reviews({
               </div>
             </fieldset>
           )}
-          <small>
-            Only the selected evidence goes to the model. Reports retain cited
-            lines and selected memories after source deletion.
-          </small>
-          <button
-            className="primary"
-            disabled={
-              action.busy ||
-              !text.data ||
-              (selection ? !selection.paths.length : !snapshot) ||
-              !lines.length ||
-              (!selection && plan === code)
-            }
-          >
-            {action.busy
-              ? "Processing sources…"
-              : action.error && pending.current
-                ? "Retry review"
-                : "Run review"}
-            <ArrowRight />
-          </button>
+          {guided && selection && discovery ? (
+            roadmap && text.data && lines.length ? (
+              <Guided
+                key={JSON.stringify([
+                  selection,
+                  plan,
+                  roadmap.version,
+                  lines,
+                  included,
+                  chosen,
+                ])}
+                root={root}
+                go={go}
+                selection={selection}
+                files={discovery.files}
+                goals={milestones}
+                scope={{
+                  roadmap_id: plan,
+                  roadmap_version: roadmap.version,
+                  lines,
+                  decision_ids: included,
+                  memory_ids: chosen,
+                }}
+              />
+            ) : (
+              <small>Choose at least one roadmap line to begin.</small>
+            )
+          ) : (
+            <>
+              <small>
+                Only the selected evidence goes to the model. Reports retain
+                cited lines and selected memories after source deletion.
+              </small>
+              <button
+                className="primary"
+                disabled={
+                  action.busy ||
+                  !text.data ||
+                  (selection ? !selection.paths.length : !snapshot) ||
+                  !lines.length ||
+                  (!selection && plan === code)
+                }
+              >
+                {action.busy
+                  ? "Processing sources…"
+                  : action.error && pending.current
+                    ? "Retry review"
+                    : "Run review"}
+                <ArrowRight />
+              </button>
+            </>
+          )}
         </form>
       ) : report && saved.data ? (
         <>
@@ -683,6 +753,37 @@ export default function Reviews({
               <p key={i}>Memory · {m}</p>
             ))}
           </section>
+          {report.guidance && (
+            <section className="panel box stack guided">
+              <div className="eyebrow">Guided review · excerpts only</div>
+              <h2>
+                {report.guidance.line_count} lines across{" "}
+                {report.snapshot.paths?.length} files
+              </h2>
+              <p>
+                Indexed {report.guidance.indexed} of {report.guidance.eligible}{" "}
+                eligible files. {report.guidance.unresolved} unresolved relative
+                imports. {report.guidance.skipped_lines} long lines skipped.
+              </p>
+              {!!report.guidance.withheld?.length && (
+                <strong>
+                  Evidence check · marked unknown on{" "}
+                  {report.guidance.withheld.map((n) => "L" + n).join(", ")}
+                </strong>
+              )}
+              {report.guidance.matches.map((m) => (
+                <small key={m.line}>
+                  L{m.line} ·{" "}
+                  {m.direct
+                    ? "Source match"
+                    : m.paths.length
+                      ? "Path match only"
+                      : "No match"}{" "}
+                  {m.paths.join(", ")}
+                </small>
+              ))}
+            </section>
+          )}
           {report.reassessment && (
             <p className="panel box">
               Focused reassessment · {report.findings.length} of{" "}

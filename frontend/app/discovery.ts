@@ -135,11 +135,12 @@ export function recommend(
   files: Source[],
   milestones: string[],
   selected: string[],
+  limits = { bytes: 36000, count: 6 },
 ) {
   const goals = milestones.map((m) => words(m.replace(/\[[^\]]*\]/g, " ")));
   const wanted = new Set(goals.flatMap((s) => [...s]));
   const existing = new Set(selected);
-  let room = 36000;
+  let room = limits.bytes;
   const candidates: (Source & {
     score: number;
     matches: string[];
@@ -173,7 +174,7 @@ export function recommend(
       !file ||
       result.includes(file) ||
       file.size > room ||
-      result.length + existing.size >= 6
+      result.length + existing.size >= limits.count
     )
       return;
     result.push(file);
@@ -193,7 +194,7 @@ export function recommend(
   }
   take(candidates.find((f) => f.area === "Tests" && f.size <= room));
   for (const file of candidates) {
-    if (result.length + existing.size >= 6) break;
+    if (result.length + existing.size >= limits.count) break;
     take(file);
   }
   return result;

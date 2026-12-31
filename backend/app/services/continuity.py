@@ -81,7 +81,8 @@ def compare(before, after):
             changes.append(dict(milestone=row["milestone"], line=None, before=row["status"],
                                 after=None, previous_line=row["line"], ambiguous=counts[0][identity] > 1))
     a, b = before["snapshot"], after["snapshot"]
-    files_changed = set(a.get("paths", [])) != set(b.get("paths", []))
+    files_changed = (set(a.get("paths", [])) != set(b.get("paths", []))
+                     or a.get("ranges") != b.get("ranges"))
     same_revision = (a.get("sha") or a.get("version")) == (b.get("sha") or b.get("version"))
     for row in changes:
         row["kind"] = transition(row, files_changed, same_revision)

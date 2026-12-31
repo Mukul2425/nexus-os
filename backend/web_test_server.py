@@ -1,4 +1,5 @@
 """Isolated loopback API for browser tests. No production credentials or stores."""
+import base64
 import os
 import json
 from pathlib import Path
@@ -38,7 +39,7 @@ def main():
                 if "file_starts" in data:
                     head = "c"
                 return json.dumps({"findings": [
-                    {"line": int(n), "status": "implemented" if "done" in data["snapshot"].values() else {"2":"implemented", "3":"unknown"}.get(n,"partial"),
+                    {"line": int(n), "status": "implemented" if any("def demo(" in t for t in data["snapshot"].values()) else {"2":"implemented", "3":"unknown"}.get(n,"partial"),
                      "reason": "Review the implementation.",
                      "evidence": [int(next(iter(data["snapshot"])))],
                      "next_step": "Check repository access." if n == "3" else "Verify registration on staging.",
@@ -63,11 +64,17 @@ def main():
                 return dict(status="ahead", ahead_by=1, behind_by=0, commits=[
                     dict(sha="c"*40, commit=dict(message="Complete the demo"))])
             blob = ("b" if head=="a" else "d")*40
+            code = "test" if head == "a" else (
+                "def demo(project):\n"
+                "    roadmap = project.load_roadmap()\n"
+                "    findings = review(roadmap, project.files)\n"
+                "    return project.save(findings)\n"
+            )
             if suffix == "/git/trees/" + head * 40:
                 return {"truncated": False, "tree": [dict(path="src/demo.py", mode="100644",
-                       type="blob", size=4, sha=blob)]}
+                       type="blob", size=len(code.encode()), sha=blob)]}
             assert suffix == "/git/blobs/" + blob
-            return dict(sha=blob, encoding="base64", content="dGVzdA==" if head=="a" else "ZG9uZQ==")
+            return dict(sha=blob, encoding="base64", content=base64.b64encode(code.encode()).decode())
 
         github.read = fake_read
         uvicorn.run(app, host="127.0.0.1", port=8219, log_level="warning")

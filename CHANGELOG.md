@@ -1,3 +1,10 @@
+## v1.9.0 — Repository intelligence (candidate)
+
+- Search up to 16 selected GitHub files locally and reuse unchanged sources on refresh.
+- Trace imports, inspect coverage and approve selected excerpts before a guided review.
+- Mark weakly supported statuses as unknown and preserve source coordinates in saved reports.
+- Keep the existing SQLite and Chroma workspace at revision 160. See the [walkthrough and evaluation](docs/V1.9.0.md).
+
 ## v1.8.0 — Continuous project intelligence
 
 - Trace selected GitHub file changes to milestones and inspect branch history on demand.

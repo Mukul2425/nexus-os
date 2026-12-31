@@ -340,6 +340,7 @@ function Browser({
                     );
                     if (
                       found.length === previousPaths.length &&
+                      found.length <= 6 &&
                       found.reduce((n, r) => n + r.size, 0) <= 36000
                     ) {
                       select(previousPaths);
@@ -379,9 +380,10 @@ function Browser({
             </span>
           </div>
           <p>
-            Choose small source files and relevant tests. Hidden paths, symbolic
-            links and some sensitive filenames are excluded. Check your
-            selections for secrets.
+            Select up to six full files, or skip this step and choose Guided
+            review below to search up to 16 files. Hidden paths, symbolic links
+            and some sensitive filenames are excluded. Check your selections for
+            secrets.
           </p>
           {prior && prior.snapshot.branch === pin.branch && (
             <SelectionChanges prior={prior.snapshot} pin={pin} rows={rows} />

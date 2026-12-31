@@ -77,5 +77,5 @@ def inspect(review, identity, project):
     affected = impact(review.report, changed)
     size = sum(current[p]["size"] for p in source["paths"] if p in current)
     return dict(pin=pin, base=source["sha"], files=files, affected=affected,
-                fits=not unchanged and all(p in current for p in source["paths"])
+                fits=not unchanged and not source.get("ranges") and all(p in current for p in source["paths"])
                 and size <= repository_mcp.MAX_BYTES)

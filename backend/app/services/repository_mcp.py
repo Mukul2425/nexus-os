@@ -68,22 +68,28 @@ def files(link, selection, include_ids=False):
         raise NexusException("INVALID_FILES", "Select distinct files from this revision.", 422)
     if sum(rows[p]["size"] for p in paths) > MAX_BYTES:
         raise NexusException("FILE_LIMIT", "Select at most 36,000 bytes.", 413)
-    sources = {}
-    for path in paths:
-        sha = rows[path]["sha"]
-        blob = github.read(link.repository, link.token, "/git/blobs/" + sha)
-        if blob["sha"] != sha or blob["encoding"] != "base64":
-            raise github.unavailable()
-        raw = base64.b64decode(blob["content"].replace("\n", ""), validate=True)
-        if len(raw) != rows[path]["size"] or b"\0" in raw:
-            raise NexusException("INVALID_BLOB", "Choose plain UTF-8 source files.", 422)
-        try:
-            sources[path] = raw.decode("utf-8")
-        except UnicodeError:
-            raise NexusException("INVALID_BLOB", "Choose plain UTF-8 source files.", 422) from None
+    sources = {path: read_blob(link, rows[path]) for path in paths}
     if include_ids:
         return {"sources": sources, "blob_ids": {p: rows[p]["sha"] for p in paths}}
     return sources
+
+
+def read_blob(link, row):
+    sha = row["sha"]
+    blob = github.read(link.repository, link.token, "/git/blobs/" + sha)
+    if blob["sha"] != sha or blob["encoding"] != "base64":
+        raise github.unavailable()
+    try:
+        raw = base64.b64decode(blob["content"].replace("\n", ""), validate=True)
+        if len(raw) != row["size"] or b"\0" in raw:
+            raise ValueError
+        return raw.decode("utf-8")
+    except ValueError:
+        raise NexusException("INVALID_BLOB", "Choose plain UTF-8 source files.", 422) from None
+
+
+class IndexSelection(Pin):
+    paths: list[str] = Field(min_length=1, max_length=16)
 
 
 class Comparison(Pin):
@@ -135,6 +141,11 @@ def server(link):
     @mcp.tool()
     def read_files(selection: Selection, include_ids: bool = False):
         return execute(files, selection, include_ids)
+
+    @mcp.tool()
+    def index_files(selection: IndexSelection):
+        from app.services.code_index import refresh
+        return execute(refresh, selection)
 
     @mcp.tool()
     def compare_history(comparison: Comparison):

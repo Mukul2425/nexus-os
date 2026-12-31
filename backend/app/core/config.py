@@ -17,7 +17,7 @@ class Settings(BaseSettings):
         default="development"
     )
 
-    VERSION: ClassVar[str] = "1.8.0"
+    VERSION: ClassVar[str] = "1.9.0"
 
     LLM_PROVIDER: str = Field(
         default="gemini"
