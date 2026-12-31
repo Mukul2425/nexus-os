@@ -3,7 +3,8 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from app.api.auth import Database, Identity
 from app.api.projects import OwnedProject
-from app.api.reviews import Result
+from app.api.reviews import Result, owned_review
+from app.services import changes
 from app.services import github, repository_mcp
 from app.services.llm.factory import create_llm_provider
 from app.services.submission import submit
@@ -42,6 +43,16 @@ def list_branches(identity: Identity, project: OwnedProject):
 @router.post("/tree")
 def list_files(data: repository_mcp.Pin, identity: Identity, project: OwnedProject):
     return repository_mcp.call(identity, project, "list_files", pin=data.model_dump())
+
+
+class Check(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    review_id: str = Field(min_length=1, max_length=36)
+
+
+@router.post("/changes")
+def check_changes(data: Check, db: Database, identity: Identity, project: OwnedProject):
+    return changes.inspect(owned_review(db, data.review_id), identity, project)
 
 
 class RepositoryReview(RoadmapScope):

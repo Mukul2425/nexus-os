@@ -3,7 +3,7 @@ from app.core.config import settings
 
 def test_settings():
 
-    assert settings.VERSION == "1.7.0"
+    assert settings.VERSION == "1.8.0"
 
     assert settings.LLM_PROVIDER == "gemini"
 

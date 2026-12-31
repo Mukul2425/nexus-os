@@ -346,6 +346,8 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Run review" }).click();
   await expect(page.getByText(/team\/demo · develop/)).toBeVisible();
   const report = page.url();
+  await page.getByText("Check for changes").click();
+  await expect(page.getByText(/L1 · Changed citation/)).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Review branch again" }).click();
   await page.getByRole("button", { name: "Browse files" }).click();
