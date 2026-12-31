@@ -6,11 +6,14 @@ Nexus helps a developer return to a repository, check commitments against source
 
 [v1.8.0 · Continuous project intelligence](docs/V1.8.0.md) is a local beta. Developers can review selected files, compare revisions, check decisions and export weekly reports. The hosted service and human evaluation are still pending.
 
+## Release candidate
+
+[v1.9.0 · Repository intelligence](docs/V1.9.0.md) adds local search, cross-file tracing and an approval step before sharing excerpts. The offline checks cover 24 labeled lookups and examples of weak evidence. Independent developers still need to judge real review accuracy and missed files.
+
 ## Proposed stages
 
 | Stage | Deliverable | How we will judge it |
 |---|---|---|
-| v1.9 · Repository intelligence | Broader source discovery and a guided end-to-end review | Compare evidence selection and status judgments against independent, labeled examples. Report missed files and incomplete coverage. |
 | v1.10 · Hosted private beta | Invite-only access, durable storage, monitoring, recovery and usage limits | Rehearse upgrades and restores on the deployed environment and verify account isolation. |
 | v2.0 · Product validation | A stable release informed by real projects | Measure factual support, planning time and return visits with developers using their own repositories. |
 

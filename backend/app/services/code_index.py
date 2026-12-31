@@ -5,6 +5,7 @@ from uuid import uuid4
 from app.core.exceptions import NexusException
 from app.services import github, repository_mcp as mcp
 from app.services.planning import import_map
+from app.services.code_search import Catalog
 
 INDEX_BYTES = 192_000
 
@@ -17,7 +18,11 @@ class Snapshot:
     files: dict[str, str] = field(repr=False)
     edges: list[dict]
     unresolved: int
+    cached: Catalog | None = field(repr=False)
     id: str = field(default_factory=lambda: str(uuid4()))
+
+    def catalog(self):
+        return self.cached or Catalog(self.files)
 
 
 def refresh(link, selection):
@@ -46,7 +51,11 @@ def refresh(link, selection):
             sources[path] = cached[sha]
         # Publish only after every blob is valid. Removed paths disappear together.
         pin = mcp.Pin(**selection.model_dump(exclude={"paths"}))
-        snap = Snapshot(pin, len(rows), blobs, sources, *import_map(sources))
+        # Avoid retaining line/token objects for pathological inputs with many short lines.
+        catalog = None
+        if sum(text.count("\n") + 1 for text in sources.values()) <= 6000:
+            catalog = Catalog(sources, old.cached if old else None)
+        snap = Snapshot(pin, len(rows), blobs, sources, *import_map(sources), catalog)
         store.snapshot = snap
         return dict(index_id=snap.id, indexed=len(paths), eligible=len(rows), bytes=total,
                     fetched=fetched, reused=len(paths) - fetched, paths=paths,

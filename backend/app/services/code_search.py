@@ -4,14 +4,6 @@ from math import log, sqrt
 import re
 
 import numpy as np
-from pydantic import Field
-
-from app.services.code_index import Indexed
-
-
-class Search(Indexed):
-    query: str = Field(min_length=1, max_length=320)
-
 
 # Map common product vocabulary to code terms before fitting the local semantic space.
 GROUPS = (
@@ -55,26 +47,40 @@ def terms(text):
             yield "@" + CONCEPT[word]
 
 
+def tokenize(path, content):
+    lines = []
+    skipped = 0
+    counts = Counter(list(terms(path)) * 3)
+    for n, text in enumerate(content.split("\n"), 1):
+        if not text.strip():
+            continue
+        if len(text.encode()) > 1200:
+            skipped += 1
+            continue
+        words = frozenset(terms(text))
+        counts.update(words)
+        lines.append((n, text.rstrip("\r"), words))
+    return lines, counts, skipped
+
+
 class Catalog:
-    """Use a file Gram matrix for latent semantic indexing, at most 16 by 16."""
-    def __init__(self, files):
+    """Reuse unchanged source records and fit a projection to the current file set."""
+    def __init__(self, files, previous=None):
+        self.files = files
         self.paths = list(files)
+        self.records = {}
         self.lines = {}
         self.skipped = 0
         vectors = []
         freq = Counter()
         for path, content in files.items():
-            lines = []
-            counts = Counter(list(terms(path)) * 3)
-            for n, text in enumerate(content.split("\n"), 1):
-                if not text.strip():
-                    continue
-                if len(text.encode()) > 1200:
-                    self.skipped += 1
-                    continue
-                words = set(terms(text))
-                counts.update(words)
-                lines.append((n, text.rstrip("\r"), words))
+            if previous and previous.files.get(path) == content:
+                record = previous.records[path]
+            else:
+                record = tokenize(path, content)
+            self.records[path] = record
+            lines, counts, skipped = record
+            self.skipped += skipped
             vectors.append(counts)
             freq.update(counts.keys())
             self.lines[path] = lines

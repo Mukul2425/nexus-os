@@ -5,7 +5,7 @@ from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
 from app.api.projects import OwnedProject
 from app.api.reviews import Result, owned_review
-from app.services import changes, code_index, code_search, planning, guidance
+from app.services import changes, code_index, planning, guidance
 from app.services import github, repository_mcp
 from app.services.llm.factory import create_llm_provider
 from app.services.submission import submit
@@ -120,10 +120,14 @@ def index_files(data: repository_mcp.IndexSelection, identity: Identity, project
     return repository_mcp.call(identity, project, "index_files", selection=data.model_dump())
 
 
+class Search(code_index.Indexed):
+    query: str = Field(min_length=1, max_length=320)
+
+
 @router.post("/search")
-def search_index(data: code_search.Search, identity: Identity, project: OwnedProject):
+def search_index(data: Search, identity: Identity, project: OwnedProject):
     snap = code_index.current(identity, project, data)
-    catalog = code_search.Catalog(snap.files)
+    catalog = snap.catalog()
     hits = catalog.search(data.query)
     for hit in hits:
         hit["imports"] = planning.trace(snap.edges, hit["path"])

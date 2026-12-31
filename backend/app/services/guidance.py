@@ -1,5 +1,6 @@
 """Choose bounded, inspectable passages for a roadmap review, with original line numbers."""
 import json
+import re
 from hashlib import sha256
 from pathlib import PurePosixPath
 
@@ -34,13 +35,14 @@ def kind(path):
     if p.suffix in {".md", ".txt"}:
         return "documentation"
     if (set(p.parts) & {"test", "tests", "__tests__", "spec", "specs"}
-            or p.name.startswith("test_") or p.stem.endswith((".test", ".spec", "_test"))):
+            or p.name.startswith("test_") or re.search(r"[._-](spec|test)$", p.stem)
+            or re.search(r"[a-z]Tests?$", PurePosixPath(path).stem)):
         return "test"
     return "source"
 
 
 def select(snap, goals):
-    catalog = code_search.Catalog(snap.files)
+    catalog = snap.catalog()
     ranked = {}
     for n, text in goals.items():
         hits = catalog.search(text)
@@ -128,8 +130,6 @@ def propose(db, identity, project, data):
 
 def check_support(rows):
     """Reject unsupported status labels. Token overlap is necessary, never sufficient proof."""
-    import re
-
     withheld = []
     for row in rows:
         if row["status"] == "unknown":
@@ -145,11 +145,14 @@ def check_support(rows):
                 r"\b(?:not (?:yet )?(?:implemented|available|supported)|unimplemented|missing|deferred)\b",
                 text, re.I)
             if row["status"] == "missing":
-                supported = bool(negative)
+                # Runtime errors like "missing invoice id" do not establish a feature gap.
+                supported = bool(negative) and (
+                    kind(evidence["path"]) == "documentation" or text.startswith(("#", "//", "/*", "*", "--"))
+                )
             else:
                 supported = (kind(evidence["path"]) == "source" and not negative
                              and not text.startswith(("#", "//", "/*", "*", "--", "import ", "from "))
-                             and not re.search(r"\b(?:TODO|NotImplementedError|FIXME)\b|:\s*(?:pass|\.\.\.)$", text))
+                             and not re.search(r"\b(?:TODO|NotImplementedError|FIXME)\b|:\s*(?:pass|\.\.\.)$|\{\s*\};?$", text))
             if supported:
                 break
         if not supported:

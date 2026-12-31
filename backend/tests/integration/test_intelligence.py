@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.services import github
+from app.services import code_search, github
 
 
 @pytest.fixture
@@ -44,15 +44,31 @@ def test_refresh_only_fetches_changed_blobs(client, repo):
         return client.post("repository/index", json=dict(pin, paths=list(files))).raise_for_status().json()
     first = update()
     assert first["fetched"] == 4 and "records.append" not in str(first)
-    assert update()["reused"] == 4
+    with patch.object(code_search, "tokenize", wraps=code_search.tokenize) as tokenize:
+        index = update()
+        assert index["reused"] == 4
+        client.post("repository/search", json=dict(pin, index_id=index["index_id"],
+                                                    query="register")).raise_for_status()
+        tokenize.assert_not_called()
     pin["sha"] = "2"*40
     files["app/store.py"] += "\n    commit()"
     del files["docs/notes.md"]
-    second = update()
+    with patch.object(code_search, "tokenize", wraps=code_search.tokenize) as tokenize:
+        second = update()
+        tokenize.assert_called_once_with("app/store.py", files["app/store.py"])
     assert second["fetched"] == 1 and second["reused"] == 2 and len(reads) == 5
     assert set(second["paths"]) == set(files) and first["index_id"] != second["index_id"]
     client.delete("repository")
     assert client.post("repository/index", json=dict(pin, paths=list(files))).status_code == 403
+
+
+def test_large_line_count_search_without_retained_catalog(client, repo):
+    pin, files, _ = repo
+    files["app/store.py"] = "\n"*6001 + "return invoice()"
+    index = client.post("repository/index", json=dict(pin, paths=list(files))).json()
+    assert next(iter(github._links.values())).index.snapshot.cached is None
+    data = dict(pin, index_id=index["index_id"], query="invoice")
+    assert client.post("repository/search", json=data).json()["hits"][0]["line"] == 6002
 
 
 def test_index_limits_and_failed_refresh(client, repo):

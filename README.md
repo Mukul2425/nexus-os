@@ -9,13 +9,13 @@
 
 Nexus OS is a local AI workspace for developers returning to a project. Compare planned work with selected source files, open the exact lines behind a finding, and decide what to build next. Come back after a push to see which decisions, dependencies and milestones need another look.
 
-[Try the demo](#try-the-guided-demo) · [Connect a repository](#run-v180-locally) · [Release notes](docs/V1.8.0.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Try the demo](#try-the-guided-demo) · [Connect a repository](#run-v190-locally) · [Release notes](docs/V1.9.0.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 ![Trail Notes sample project with two implemented milestones, one ready task and one waiting task](docs/screenshots/health.png)
 
 ## Try the guided demo
 
-**v1.8.0 is a locally runnable beta.** The demo needs Python 3 and Docker Compose. No Gemini key or GitHub sign-in is required. Run these commands from a terminal with Docker running.
+**The local demo runs offline after installation.** The demo needs Python 3 and Docker Compose. No Gemini key or GitHub sign-in is required. Run these commands from a terminal with Docker running.
 
 ```bash
 git clone https://github.com/Mukul2425/nexus-os.git
@@ -39,17 +39,25 @@ Run `python3 scripts/demo.py stop` to stop the demo. The Docker volume retains a
 | What changed? | Compare saved reviews, check file revisions and inspect branch history on demand. |
 | What comes next? | Inspect prerequisites, evidence gaps and possible regressions. Export a plan as Markdown or JSON, or edit a task before running it. |
 
-A review covers **up to eight roadmap lines and six files totaling 36,000 bytes**. File suggestions and dependency hints can miss relevant code. An implementation finding alone cannot establish that tests passed or that a feature is deployed. Check the evidence before relying on it.
+## Find evidence before a review
 
-## Run v1.8.0 locally
+Choose **Guided review** to search up to 16 files locally, inspect matching lines and trace imports. Nexus proposes excerpts for up to eight roadmap lines. Check what it found and what it missed before sending anything from those files to Gemini.
+
+![Guided review showing a source match and the four proposed lines in a sample file](docs/screenshots/guided.png)
+
+[See the walkthrough and limits](docs/V1.9.0.md). Full-file mode still accepts six files totaling 36,000 bytes. File suggestions and dependency hints can miss relevant code. An implementation finding alone cannot establish that tests passed or that a feature is deployed. Check the evidence before relying on it.
+
+<a id="run-v180-locally"></a>
+
+## Run v1.9.0 locally
 
 **Returning from a preview?** [Copy your existing workspace](backend/README.md#backup-and-upgrade) before first launch to keep your account and history.
 
 For live GitHub and AI reviews, follow the [connected workspace setup](backend/README.md). Use Python 3.14 and Node.js 24. The web app connects to a single local API. The Docker demo and connected app have separate accounts.
 
-To review Nexus itself, upload the [example roadmap](frontend/public/example-roadmap.md). In **GitHub**, choose **Try Mukul2425/nexus-os**, connect without a token and browse `main`. Select `backend/app/api/auth.py` and `backend/app/api/conversation.py`, then confirm the roadmap lines and run a review.
+To review Nexus itself, upload the [example roadmap](frontend/public/example-roadmap.md). In **GitHub**, choose **Try Mukul2425/nexus-os**, connect without a token and browse `main`. Select `backend/app/api/auth.py` and `backend/app/api/conversation.py`, then choose **Guided review**. Select the first two roadmap lines and click **Index and preview**. Check the proposed excerpts before choosing **Review these excerpts**.
 
-**Data and cost.** GitHub access is read-only. Checking for changes and generating weekly reports do not call Gemini. Document indexing, connected AI reviews and reassessments send selected material to the provider and may incur charges. Reassessment sends all selected files at the new revision and the affected roadmap lines. Only use material you have permission to share.
+**Data and cost.** GitHub access is read-only. Checking for changes and generating weekly reports do not call Gemini. Document indexing, connected AI reviews and reassessments send selected material to the provider and may incur charges. Full-file reassessment sends all selected files at the new revision and the affected roadmap lines. Only use material you have permission to share.
 
 ## Architecture
 
@@ -71,6 +79,6 @@ The application keeps the database and vector index together. Back up both befor
 
 Nexus began as a hands-on AI engineering project. The [learning roadmap](docs/LEARNING_ROADMAP.md) records the original goals, and the [engine history](docs/FOUNDATION.md) traces the implementation through v1.0.
 
-- [Verification and benchmarks](docs/V1.8.0.md#verification) cover API tests, browser flows, public GitHub checks and recovery drills.
+- [Verification and benchmarks](docs/V1.9.0.md#verification) cover API tests, browser flows, public GitHub checks and recovery drills.
 - [Pilot protocol](docs/V1.6.0.md#participant-protocol) describes how to measure accuracy, time saved and repeat use.
 - [Changelog](CHANGELOG.md) tracks milestones. [MIT license](LICENSE) © Mukul Kumar.

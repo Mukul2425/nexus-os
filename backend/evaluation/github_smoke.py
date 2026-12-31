@@ -60,6 +60,18 @@ def main():
             assert delta["base"] == delta["pin"]["sha"] == sha and not delta["affected"]
             assert [row["status"] for row in delta["files"]] == ["unchanged", "unchanged"]
             print("PASS unchanged revision check for two selected files")
+            def refresh():
+                return client.post(source + "/index", json=scope["selection"]).raise_for_status().json()
+            assert refresh()["fetched"] == 2
+            index = refresh()
+            assert index["reused"] == 2 and not index["fetched"]
+            indexed = dict(pin, index_id=index["index_id"])
+            hits = client.post(source + "/search", json=dict(indexed, query="register")).raise_for_status().json()
+            assert hits["hits"][0]["path"] == path
+            request = dict(indexed, roadmap_id=scope["roadmap_id"], roadmap_version=1, lines=[1])
+            plan = client.post(source + "/guide", json=request).raise_for_status().json()
+            assert plan["matches"][0]["direct"] and path in plan["matches"][0]["paths"]
+            print("PASS cached both files, ranked the registration handler first and previewed", plan["line_count"], "lines")
             client.delete(source).raise_for_status()
             assert client.post(source + "/reviews", json=scope).status_code == 403
             saved = client.get(url + "reviews/" + result["id"]).raise_for_status().json()

@@ -5,6 +5,9 @@ from app.services.guidance import check_support
 @pytest.mark.parametrize("path, text, label", [
     ("feature.py", "def render_invoice(): ...", "implemented"),
     ("test_invoice.py", "assert make_invoice()", "implemented"),
+    ("InvoiceTest.java", "assertTrue(buildInvoice());", "implemented"),
+    ("app.ts", "function buildInvoice() {}", "implemented"),
+    ("app.py", "raise ValueError('missing invoice id')", "missing"),
     ("docs.md", "Create an invoice", "partial"),
     ("app.ts", "// invoice support", "implemented"),
     ("app.py", "def fetch_projects():", "partial"),
