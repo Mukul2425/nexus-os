@@ -460,6 +460,7 @@ export default function Reviews({
           {text.data && (
             <fieldset>
               <legend>Roadmap lines · {lines.length}/8</legend>
+              <small>Optional dependencies use IDs like [AUTH] Sign in and [UI] Dashboard [depends: AUTH]. Select prerequisites too.</small>
               <div>
                 {text.data.content.split(/\r\n?|\n/).map(
                   (item, i) =>
@@ -577,6 +578,9 @@ export default function Reviews({
                   Review branch again
                 </button>
               )}
+              <button className="primary" onClick={() => go("reviews", "plan-" + id)}>
+                Implementation plan <ArrowRight />
+              </button>
               <button onClick={() => go("pilot", id)}>Evaluate review</button>
               <button onClick={() => download(saved.data!)}>
                 <Download />

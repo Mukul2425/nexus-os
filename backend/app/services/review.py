@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, UUID4, ValidationError
 from app.services.submission import fingerprint
-from app.services.planning import imports
+from app.services.planning import coverage
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NexusException
@@ -138,7 +138,7 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
             if attempt:
                 raise NexusException("INVALID_REVIEW", "Invalid review evidence. Check the selection and retry.", 502) from None
     review = Review(project_id=db.info["project_id"], title=(snapshot["name"] + " · " + revision["branch"])[:255] if revision else roadmap["name"], report={
-        "analysis": {"imports": imports(files or {})},
+        "analysis": coverage(plan, data.lines, files),
         "engineering_decisions": records,
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })

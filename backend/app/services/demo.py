@@ -26,6 +26,7 @@ def sample(roadmap, snapshot, version):
     ]
     return {
         "sample": True,
+        "analysis": {"total": len(rows), "skipped": [], "imports": []},
         "roadmap": dict(id=roadmap, name="Offline trips.md", version=1),
         "snapshot": dict(id=snapshot, name="trips.py", version=version),
         "decisions": [],
