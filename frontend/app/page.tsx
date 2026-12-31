@@ -60,14 +60,28 @@ export default function Home() {
       setError(
         e instanceof RequestError && e.status === 401
           ? message +
-              " Check that you opened the same workspace. The demo and connected app have separate accounts."
+              (preview
+                ? " Use your beta account. Your local login is separate."
+                : " Check that you opened the same workspace. The demo and connected app have separate accounts.")
           : message,
       );
     } finally {
       setBusy(false);
     }
   }
-  if (user === undefined || (!mode.data && !mode.error)) return <Loading />;
+  if (mode.error)
+    return (
+      <main className="auth">
+        <section className="entry">
+          <Brand />
+          <div className="stack">
+            <p role="alert">Could not verify which workspace is available.</p>
+            <button onClick={() => location.reload()}>Retry connection</button>
+          </div>
+        </section>
+      </main>
+    );
+  if (user === undefined || !mode.data) return <Loading />;
   if (user)
     return (
       <Workspace preview={preview} user={user} end={() => setUser(null)} />

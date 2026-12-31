@@ -482,10 +482,19 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   expect(result).toContain(
     "https://github.com/team/demo/blob/" + "a".repeat(40) + "/src/demo.py#L1",
   );
+  await page.route(
+    "**/api/auth/mode",
+    (route) => route.fulfill({ status: 503, json: {} }),
+    { times: 1 },
+  );
+  await page.reload();
+  await expect(
+    page.getByText(/Could not verify which workspace/),
+  ).toBeVisible();
   await page.route("**/api/auth/mode", (route) =>
     route.fulfill({ json: { preview: true } }),
   );
-  await page.reload();
+  await page.getByRole("button", { name: "Retry connection" }).click();
   await nav(page, "GitHub");
   await expect(page.getByLabel(/Fine-grained token/)).toHaveCount(0);
   await page.getByLabel("Owner and repository").fill("team/demo");
@@ -494,7 +503,14 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Browse files" }).click();
   await page.getByLabel("What should the code do?").fill("Implement demo");
   await page.getByRole("button", { name: "Index and preview" }).click();
+  await expect(
+    page.getByRole("button", { name: "Download evidence" }),
+  ).toBeVisible();
   await expect(page.getByText("Review these excerpts")).toHaveCount(0);
+  await page.getByText("src/demo.py · 4 lines").click();
+  await page
+    .locator(".guided")
+    .screenshot({ path: info.outputPath("beta.png") });
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download evidence" }).click();
   expect((await download).suggestedFilename()).toBe(

@@ -356,11 +356,7 @@ export default function Workspace({
             <div className="stack home">
               <div className="row between wrap">
                 <h1>{project.name}</h1>
-                {preview ? (
-                  <button onClick={() => go("repository")}>
-                    Explore code <ArrowUpRight />
-                  </button>
-                ) : (
+                {!preview && (
                   <button className="primary" onClick={() => go("chat")}>
                     <Plus />
                     New chat

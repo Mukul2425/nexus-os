@@ -330,6 +330,7 @@ export function Guided({
           <div className="eyebrow">02 · Check coverage</div>
           {preview.matches.map((m) => (
             <div key={m.line}>
+              {!scope && <p>{goals[m.line - 1]}</p>}
               <strong>
                 L{m.line} ·{" "}
                 {m.direct

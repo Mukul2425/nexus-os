@@ -112,7 +112,7 @@ export default function Repository(props: SectionProps) {
       )}
       <p>
         {props.preview
-          ? "Browse public source, enter up to eight goals and inspect the matching code. GitHub reads share a ten-operation hourly allowance per account."
+          ? "Browse public source, enter up to eight goals and inspect the matching code. Each account gets ten operations per hour. Index and preview uses two. Check usage in Project settings."
           : "Choose a branch and pin the code you want Nexus to review."}
       </p>
       {(action.error || link.error) && (

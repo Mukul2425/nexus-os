@@ -4,9 +4,13 @@ Nexus helps a developer return to a repository, check commitments against source
 
 ## Current release
 
-[v1.8.0 · Continuous project intelligence](docs/V1.8.0.md) is a local beta. Developers can review selected files, compare revisions, check decisions and export weekly reports. The hosted service and human evaluation are still pending.
+[v1.8.0 · Continuous project intelligence](docs/V1.8.0.md) is a local beta. Developers can review selected files, compare revisions, check decisions and export weekly reports.
 
 ## Release candidate
+
+[v1.10.0 · Hosted private beta](docs/V1.10.0.md) runs on one operator-managed host with an HTTPS tunnel, dedicated data, invitation controls and a recovery drill. The host must remain online. The beta supports public code previews and saved sample reviews. Live AI review quality still needs separate evaluation in the connected workspace.
+
+## On develop
 
 [v1.9.0 · Repository intelligence](docs/V1.9.0.md) adds local search, cross-file tracing and an approval step before sharing excerpts. The offline checks cover 24 labeled lookups and examples of weak evidence. Independent developers still need to judge real review accuracy and missed files.
 
@@ -14,7 +18,6 @@ Nexus helps a developer return to a repository, check commitments against source
 
 | Stage | Deliverable | How we will judge it |
 |---|---|---|
-| v1.10 · Hosted private beta | Invite-only access, durable storage, monitoring, recovery and usage limits | Rehearse upgrades and restores on the deployed environment and verify account isolation. |
 | v2.0 · Product validation | A stable release informed by real projects | Measure factual support, planning time and return visits with developers using their own repositories. |
 
 See the [proposed acceptance thresholds](docs/PRODUCT_PLAN.md#release-decision). They are pilot goals. Automated test counts do not establish product usefulness.

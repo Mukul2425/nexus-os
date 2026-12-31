@@ -14,7 +14,9 @@ subprocess.run(["git", "archive", "--format=tar.gz", "--prefix=" + name + "/",
 with tarfile.open(target) as archive:
     for entry in archive:
         path = Path(entry.name)
-        if (entry.issym() or entry.islnk() or path.suffix in {".db", ".sqlite", ".sqlite3", ".log", ".pem"}
+        if (entry.issym() or entry.islnk() or ".nexus-beta" in path.parts
+                or "private-backups" in path.parts or path.name == "invite.txt"
+                or path.suffix in {".db", ".sqlite", ".sqlite3", ".log", ".pem"}
                 or (path.name.startswith(".env") and path.name != ".env.example")):
             target.unlink()
             raise ValueError(f"Unexpected file in package: {path}")

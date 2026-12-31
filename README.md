@@ -9,7 +9,7 @@
 
 Nexus OS is a local AI workspace for developers returning to a project. Compare planned work with selected source files, open the exact lines behind a finding, and decide what to build next. Come back after a push to see which decisions, dependencies and milestones need another look.
 
-[Try the demo](#try-the-guided-demo) · [Connect a repository](#run-v190-locally) · [Release notes](docs/V1.9.0.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Try the demo](#try-the-guided-demo) · [Connect a repository](#run-v1100-locally) · [Private beta](docs/V1.10.0.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 ![Trail Notes sample project with two implemented milestones, one ready task and one waiting task](docs/screenshots/health.png)
 
@@ -47,9 +47,14 @@ Choose **Guided review** to search up to 16 files locally, inspect matching line
 
 [See the walkthrough and limits](docs/V1.9.0.md). Full-file mode still accepts six files totaling 36,000 bytes. File suggestions and dependency hints can miss relevant code. An implementation finding alone cannot establish that tests passed or that a feature is deployed. Check the evidence before relying on it.
 
-<a id="run-v180-locally"></a>
+## Invite a tester
 
-## Run v1.9.0 locally
+Run an [invitation-only HTTPS beta](docs/V1.10.0.md) from one Mac or Linux host. Testers can explore public GitHub repositories, download matching evidence and try the sample reviews. Each tester creates a separate beta account. The beta uses its own storage and disables model calls. The host must stay online.
+
+<a id="run-v180-locally"></a>
+<a id="run-v190-locally"></a>
+
+## Run v1.10.0 locally
 
 **Returning from a preview?** [Copy your existing workspace](backend/README.md#backup-and-upgrade) before first launch to keep your account and history.
 
@@ -73,12 +78,13 @@ flowchart LR
   Review --> Gemini
 ```
 
-The application keeps the database and vector index together. Back up both before an upgrade. This release targets a single local instance. Hosted access and an independent user pilot remain [open milestones](ROADMAP.md).
+The application keeps the database and vector index together. Back up both before an upgrade. The beta targets one host and one API worker. [Independent user validation](ROADMAP.md) is the next milestone.
 
 ## Engineering and evaluation
 
 Nexus began as a hands-on AI engineering project. The [learning roadmap](docs/LEARNING_ROADMAP.md) records the original goals, and the [engine history](docs/FOUNDATION.md) traces the implementation through v1.0.
 
+- [Beta verification](docs/V1.10.0.md#verification) covers secure sessions, isolation, restarts and restoration.
 - [Verification and benchmarks](docs/V1.9.0.md#verification) cover API tests, browser flows, public GitHub checks and recovery drills.
 - [Pilot protocol](docs/V1.6.0.md#participant-protocol) describes how to measure accuracy, time saved and repeat use.
 - [Changelog](CHANGELOG.md) tracks milestones. [MIT license](LICENSE) © Mukul Kumar.

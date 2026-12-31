@@ -1,4 +1,11 @@
-## v1.9.0 — Repository intelligence (candidate)
+## v1.10.0 — Hosted private beta (candidate)
+
+- Run a separate invite-only workspace over a free development tunnel.
+- Search public code against short goals and export a JSON evidence file without provider credentials.
+- Limit registrations, projects and hourly GitHub operations. Check readiness and bound log sizes.
+- Back up the paired stores before startup and rehearse restores in CI. See the [operator guide](docs/V1.10.0.md).
+
+## v1.9.0 — Repository intelligence
 
 - Search up to 16 selected GitHub files locally and reuse unchanged sources on refresh.
 - Trace imports, inspect coverage and approve selected excerpts before a guided review.
