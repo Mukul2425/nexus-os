@@ -14,3 +14,20 @@ test("groups eligible paths by component and language without fetching content",
   assert.equal(role("app/models/chat.py"),"Data");
   assert.deepEqual(inventory([]).areas,[]);
 });
+
+import { recommend } from "./app/discovery.ts";
+test("suggestions cover milestones and tests without selecting unrelated files", () => {
+  const tree = files("api/auth.py","api/other.py","test_auth.py","docs/login.md","ui/chatPanel.tsx","build/login.js");
+  const goals = ["Register accounts", "Save chat messages"];
+  const result = recommend(tree, goals, []);
+  assert.deepEqual(result.map(f=>f.path),["api/auth.py","ui/chatPanel.tsx","test_auth.py"]);
+  assert.deepEqual(recommend(tree,["No matches here"],[]),[]);
+  assert.deepEqual(recommend(tree,goals,["api/auth.py","test_auth.py"]).map(f=>f.path),["ui/chatPanel.tsx"]);
+});
+test("respects existing choices and both selection limits", () => {
+  const tree = files(...Array.from({length:10},(_,i)=>"auth_"+i+".py"));
+  assert.equal(recommend(tree, ["login"], []).length,6);
+  tree[0].size = 35900;
+  assert.equal(recommend(tree, ["login"], [tree[0].path]).length,1);
+  assert.equal(recommend(tree, ["login"], tree.slice(1,7).map(f=>f.path)).length,0);
+});

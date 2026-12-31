@@ -1,3 +1,5 @@
+import { Suggestions } from "./suggestions";
+import type { Source } from "./discovery";
 import type { Decision } from "./decisions";
 import { Discussion } from "./discussion";
 import { Comparison } from "./continuity";
@@ -185,6 +187,7 @@ function Row({
 
 type ReviewProps = Pick<SectionProps, "root" | "id" | "go" | "draft"> & {
   prior?: Report["report"];
+  discovery?: {files: Source[]; select: (paths: string[]) => void};
   selection?: {
     repository: string;
     branch: string;
@@ -198,6 +201,7 @@ export default function Reviews({
   go,
   draft,
   selection,
+  discovery,
   prior,
 }: ReviewProps) {
   const url = root + "reviews",
@@ -482,6 +486,10 @@ export default function Reviews({
               </div>
             </fieldset>
           )}
+          {selection && discovery && text.data && lines.length > 0 && (
+            <Suggestions {...discovery} selected={selection.paths}
+              milestones={text.data.content.split(/\r\n?|\n/).filter((_, i) => lines.includes(i + 1))} />
+          )}
           {active.length > 0 && (
             <fieldset>
               <legend>Engineering decisions · {included.length}/5</legend>
@@ -544,7 +552,7 @@ export default function Reviews({
             disabled={
               action.busy ||
               !text.data ||
-              (!selection && !snapshot) ||
+              (selection ? !selection.paths.length : !snapshot) ||
               !lines.length ||
               (!selection && plan === code)
             }

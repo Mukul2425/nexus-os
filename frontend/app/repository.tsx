@@ -416,19 +416,9 @@ function Browser({
           {visible.length > 300 && (
             <small>Showing 300 matches. Filter to narrow the list.</small>
           )}
-          {paths.map((p) => (
-            <button
-              className="row between"
-              key={p}
-              onClick={() => select(paths.filter((f) => f !== p))}
-            >
-              <span className="clip">{p}</span>
-              <small>Remove</small>
-            </button>
-          ))}
         </section>
       )}
-      {pin && paths.length > 0 && (
+      {pin && (
         <Reviews
           root={root}
           go={go}
@@ -436,6 +426,7 @@ function Browser({
           id="new"
           prior={prior?.snapshot.branch === branch ? prior : undefined}
           selection={{ ...pin, paths }}
+          discovery={{ files: rows, select }}
         />
       )}
     </>
