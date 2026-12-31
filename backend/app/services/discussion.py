@@ -44,7 +44,7 @@ def turns(db, review_id, limit):
 def ask(db, review, question, provider):
     report = review.report
     prompt = {
-        "report": report,
+        "report": {k: v for k, v in report.items() if k != "analysis"},
         "history": [{"question": row.question, "answer": row.answer, "lines": row.lines}
                     for row in turns(db, review.id, 4)],
         "question": question,

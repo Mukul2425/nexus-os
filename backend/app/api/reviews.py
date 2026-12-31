@@ -73,6 +73,12 @@ def progress(db: Database):
     return dashboard(db)
 
 
+@router.get("/{review_id}/plan")
+def implementation_plan(review_id: str, db: Database):
+    from app.services.planning import plan
+    return plan(owned_review(db, review_id))
+
+
 @router.get("/{review_id}/comparison")
 def compare_reviews(review_id: str, db: Database, baseline: str | None = None):
     return comparison(db, owned_review(db, review_id), baseline)
