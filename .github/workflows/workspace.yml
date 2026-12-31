@@ -31,3 +31,7 @@ jobs:
         working-directory: frontend
       - run: npm test
         working-directory: frontend
+      - name: Verify isolated beta, session cookies and disaster recovery
+        run: |
+          python scripts/test_serve_beta.py
+          python scripts/check_beta.py
