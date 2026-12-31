@@ -1,7 +1,7 @@
 import Changes from "./changes";
 import { Suggestions } from "./suggestions";
 import type { Source } from "./discovery";
-import type { Decision } from "./decisions";
+import type { Checks, Decision } from "./decisions";
 import { Discussion } from "./discussion";
 import { Comparison } from "./continuity";
 import { useMemo, useRef, useState } from "react";
@@ -297,6 +297,10 @@ export default function Reviews({
     select([1, 2, 3]);
   }
   const report = saved.data?.report;
+  const checks = useData<Checks>(id === "new" ? root + "decisions/checks" :
+    report?.engineering_decisions?.length ? root + "decisions/checks?review_id=" + id : null);
+  const relevant = id === "new" ? included : report?.engineering_decisions?.map(d => d.id) || [];
+  const conflicting = checks.data?.conflicts.filter(group => group.ids.some(key => relevant.includes(key))) || [];
   const options = docs.data?.map((d) => (
     <option key={d.id} value={d.id}>
       {d.name} · v{d.version}
@@ -316,6 +320,15 @@ export default function Reviews({
             </button>
           )}
         </header>
+      )}
+      {checks.error && <p role="alert" className="error">{checks.error}</p>}
+      {(!!conflicting.length || !!checks.data?.retired.length) && (
+        <div className="panel box stack">
+          <strong>Check decision context</strong>
+          {conflicting.map(group => <p key={group.kind+group.topic}>Potential conflict · {group.topic}</p>)}
+          {!!checks.data?.retired.length && <p>{checks.data.retired.length} saved decisions have since been archived or removed.</p>}
+          <button className="plain" onClick={() => go("decisions")}>Inspect decisions</button>
+        </div>
       )}
       {issue && (
         <p role="alert" className="error">

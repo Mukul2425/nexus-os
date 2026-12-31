@@ -146,6 +146,14 @@ test("save and reopen a task and an evidence-backed review", async ({
   await page.getByLabel("Reason").fill("Pilot constraint");
   await page.getByRole("button", { name: "Save decision" }).click();
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  for (const statement of ["Enable sync", "Disable sync"]) {
+    await page.getByRole("button", {name:"Record decision"}).click();
+    await page.getByLabel("Decision", {exact:true}).fill(statement);
+    await page.getByRole("button", {name:"Save decision"}).click();
+  }
+  await expect(page.getByRole("heading",{name:"Potential conflicts"})).toBeVisible();
+  await page.locator("article").filter({hasText:"Disable sync"}).getByText("Archive", {exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Potential conflicts"})).toHaveCount(0);
   await nav(page, "Tasks");
   await page.locator("textarea").fill("Help plan the pilot");
   await page.getByRole("button", { name: "Run task" }).click();

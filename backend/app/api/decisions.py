@@ -34,6 +34,13 @@ def owned(db, decision_id):
     return row
 
 
+@router.get("/checks")
+def check_decisions(db: Database, review_id: str | None = None):
+    from app.api.reviews import owned_review
+    from app.services.decision_checks import assess
+    return assess(db, owned_review(db, review_id).report if review_id else None)
+
+
 @router.get("", response_model=list[DecisionView])
 def history(db: Database):
     return db.scalars(select(ProjectDecision).where(
