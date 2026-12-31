@@ -153,7 +153,7 @@ export function Guided({
   files: Source[];
   goals: string[];
   selection: Pin & { paths: string[] };
-  scope: Scope;
+  scope?: Scope;
 }) {
   const { paths: manual, ...pin } = selection;
   const url = root + "repository/";
@@ -184,15 +184,27 @@ export function Guided({
     setIndex(next);
     step("Selecting evidence…");
     setPreview(
-      await api<Preview>(url + "guide", "POST", {
+      await api<Preview>(url + (scope ? "guide" : "preview"), "POST", {
         ...pin,
-        ...scope,
+        ...(scope ?? { goals }),
         index_id: next.index_id,
       }),
     );
   }
+  function downloadEvidence() {
+    if (!preview) return;
+    const data = { revision: pin, goals, selection: paths, evidence: preview };
+    const file = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+    );
+    const link = document.createElement("a");
+    link.href = file;
+    link.download = `evidence-${pin.sha.slice(0, 12)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(file), 1000);
+  }
   async function submit() {
-    if (!preview || !index) return;
+    if (!preview || !index || !scope) return;
     step("Reviewing evidence…");
     request.current ??= crypto.randomUUID();
     const result = await api<{ id: string }>(url + "guided-review", "POST", {
@@ -354,21 +366,36 @@ export function Guided({
                   </pre>
                 </details>
               ))}
-              <p>
-                Gemini will receive the displayed source ({preview.line_count}{" "}
-                {preview.line_count === 1 ? "line" : "lines"}), file paths, your
-                selected roadmap lines, {scope.decision_ids.length} decisions
-                and {scope.memory_ids.length} memories. This uses provider
-                quota. Saved reports retain cited excerpts.
-              </p>
-              <button
-                className="primary"
-                type="button"
-                disabled={action.busy}
-                onClick={() => action.run(submit)}
-              >
-                Review these excerpts <ArrowRight />
-              </button>
+              {!scope ? (
+                <>
+                  <p>
+                    Matches are leads to investigate. The download includes your
+                    goals, public source excerpts and commit details.
+                  </p>
+                  <button type="button" onClick={downloadEvidence}>
+                    Download evidence
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Gemini will receive the displayed source (
+                    {preview.line_count}{" "}
+                    {preview.line_count === 1 ? "line" : "lines"}), file paths,
+                    your selected roadmap lines, {scope.decision_ids.length}{" "}
+                    decisions and {scope.memory_ids.length} memories. This uses
+                    provider quota. Saved reports retain cited excerpts.
+                  </p>
+                  <button
+                    className="primary"
+                    type="button"
+                    disabled={action.busy}
+                    onClick={() => action.run(submit)}
+                  >
+                    Review these excerpts <ArrowRight />
+                  </button>
+                </>
+              )}
             </>
           )}
         </>

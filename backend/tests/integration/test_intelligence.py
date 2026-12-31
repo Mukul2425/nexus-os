@@ -191,3 +191,21 @@ def test_guided_review_requires_exact_preview_and_preserves_citations(client, re
         assert client.post("repository/guided-review", json=request).json() == saved
         assert make.return_value.generate.call_count == 1
         assert client.get("reviews/" + saved["id"] + "/plan").status_code == 200
+
+
+def test_preview_needs_no_provider_or_uploaded_roadmap(client, repo, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "HOSTED_PREVIEW", True)
+    monkeypatch.setattr(settings, "DEMO_ONLY", True)
+    pin, files, _ = repo
+    index = client.post("repository/index", json=dict(pin, paths=list(files))).json()
+    query = dict(pin, index_id=index["index_id"], goals=["Register account", "photography"])
+    with patch("app.api.repository.create_llm_provider") as model:
+        result = client.post("repository/preview", json=query).raise_for_status().json()
+        assert result["matches"][0]["direct"] and not result["matches"][1]["paths"]
+        assert "approval" not in result and client.get("reviews").json() == []
+        for goals in ([], [" "], ["x"*321], ["test"]*9):
+            assert client.post("repository/preview", json=dict(query, goals=goals)).status_code == 422
+        pin["sha"] = "4"*40
+        assert client.post("repository/preview", json=query).status_code == 409
+        model.assert_not_called()

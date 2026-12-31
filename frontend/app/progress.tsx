@@ -48,7 +48,12 @@ function Bar({ point }: { point: Point }) {
   );
 }
 
-export default function ProgressPanel({ root, go, draft }: SectionProps) {
+export default function ProgressPanel({
+  root,
+  go,
+  draft,
+  preview,
+}: SectionProps) {
   const { data, error, reload } = useData<Progress | null>(
     root + "reviews/progress",
   );
@@ -66,9 +71,11 @@ export default function ProgressPanel({ root, go, draft }: SectionProps) {
         <Landscape />
         <div>
           <div className="eyebrow">Project workspace</div>
-          <h2>Review your progress</h2>
+          <h2>
+            {preview ? "Find evidence in public code" : "Review your progress"}
+          </h2>
           <button onClick={() => go("reviews", "new")}>
-            New review <ArrowUpRight />
+            {preview ? "Explore code" : "New review"} <ArrowUpRight />
           </button>
         </div>
       </div>
@@ -88,7 +95,7 @@ export default function ProgressPanel({ root, go, draft }: SectionProps) {
             </button>
             <button onClick={() => go("reviews", "new")}>
               <Plus />
-              New review
+              {preview ? "Explore code" : "New review"}
             </button>
           </div>
         </div>

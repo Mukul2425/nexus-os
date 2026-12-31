@@ -6,6 +6,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { api, useAction, useData, type SectionProps } from "./api";
+import { Guided } from "./guided";
 import Reviews, { type Report } from "./reviews";
 import { Loading } from "./ui";
 
@@ -109,7 +110,11 @@ export default function Repository(props: SectionProps) {
             : "Browse files to check the latest revision. Confirm your files, roadmap, decisions and memories before running."}
         </p>
       )}
-      <p>Choose a branch and pin the code you want Nexus to review.</p>
+      <p>
+        {props.preview
+          ? "Browse public source, enter up to eight goals and inspect the matching code. GitHub reads share a ten-operation hourly allowance per account."
+          : "Choose a branch and pin the code you want Nexus to review."}
+      </p>
       {(action.error || link.error) && (
         <p role="alert" className="error">
           {action.error || link.error}
@@ -203,20 +208,24 @@ export default function Repository(props: SectionProps) {
           >
             Try Mukul2425/nexus-os
           </button>
-          <label>
-            Fine-grained token (optional)
-            <input
-              type="password"
-              autoComplete="off"
-              name="credential"
-              placeholder="Leave blank for public access"
-            />
-          </label>
-          <small>
-            For private code, grant Contents read access to just this
-            repository. Nexus uses the token for up to one hour and stores it
-            only in server memory. Disconnect or sign out to remove it.
-          </small>
+          {!props.preview && (
+            <>
+              <label>
+                Fine-grained token (optional)
+                <input
+                  type="password"
+                  autoComplete="off"
+                  name="credential"
+                  placeholder="Leave blank for public access"
+                />
+              </label>
+              <small>
+                For private code, grant Contents read access to just this
+                repository. Nexus uses the token for up to one hour and stores
+                it only in server memory. Disconnect or sign out to remove it.
+              </small>
+            </>
+          )}
           <button className="primary" disabled={action.busy}>
             <GitBranch />
             {action.busy ? "Connecting…" : "Connect repository"}
@@ -228,6 +237,7 @@ export default function Repository(props: SectionProps) {
 }
 
 function Browser({
+  preview,
   root,
   link,
   go,
@@ -236,6 +246,11 @@ function Browser({
 }: SectionProps & { link: Link; prior?: Report["report"] }) {
   const url = root + "repository";
   const branches = useData<Branch[]>(url + "/branches");
+  const [notes, edit] = useState("");
+  const goals = notes
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const [branch, choose] = useState(prior?.snapshot.branch || "");
   const [notice, notify] = useState("");
   const [pin, setPin] = useState<Pin>();
@@ -362,7 +377,7 @@ function Browser({
           </div>
         )}
       </section>
-      {pin && (
+      {pin && !preview && (
         <DiscoveryPanel
           files={rows}
           area={area}
@@ -370,7 +385,39 @@ function Browser({
           filter={filter}
         />
       )}
-      {pin && (
+      {pin && preview && (
+        <section className="panel box stack">
+          <label>
+            What should the code do?
+            <textarea
+              rows={4}
+              placeholder="Register a new account"
+              value={notes}
+              onChange={(e) => edit(e.target.value)}
+              maxLength={2568}
+            />
+          </label>
+          <small>
+            One goal per line · up to eight goals of 320 characters each.
+            Changing goals resets the file selection. This preview is temporary.
+          </small>
+          {goals.length > 8 || goals.some((g) => g.length > 320) ? (
+            <p role="alert">Shorten your goals to continue.</p>
+          ) : (
+            goals.length > 0 && (
+              <Guided
+                key={JSON.stringify([pin, goals])}
+                root={root}
+                go={go}
+                selection={{ ...pin, paths: [] }}
+                goals={goals}
+                files={rows}
+              />
+            )
+          )}
+        </section>
+      )}
+      {pin && !preview && (
         <section className="panel box stack">
           <div className="row wrap between">
             <h2>Implementation files</h2>
@@ -429,7 +476,7 @@ function Browser({
           )}
         </section>
       )}
-      {pin && (
+      {pin && !preview && (
         <Reviews
           root={root}
           go={go}

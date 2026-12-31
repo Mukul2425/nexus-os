@@ -1,5 +1,6 @@
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from typing import Annotated
+from pydantic import StringConstraints, BaseModel, ConfigDict, Field, SecretStr
 
 from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
@@ -136,6 +137,18 @@ def search_index(data: Search, identity: Identity, project: OwnedProject):
         hit["imports"] = planning.trace(snap.edges, hit["path"])
         hit["dependents"] = planning.trace(snap.edges, hit["path"], reverse=True)
     return dict(hits=hits, skipped_lines=catalog.skipped)
+
+
+class Preview(code_index.Indexed):
+    goals: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]] = Field(
+        min_length=1, max_length=8)
+
+
+@router.post("/preview")
+def preview(data: Preview, identity: Identity, project: OwnedProject):
+    """Explore short goals without uploading a document or creating an AI report."""
+    snap = code_index.current(identity, project, data)
+    return guidance.select(snap, dict(enumerate(data.goals, 1)))
 
 
 @router.post("/guide")

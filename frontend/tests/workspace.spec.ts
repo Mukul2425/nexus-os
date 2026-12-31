@@ -482,6 +482,28 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   expect(result).toContain(
     "https://github.com/team/demo/blob/" + "a".repeat(40) + "/src/demo.py#L1",
   );
+  await page.route("**/api/auth/mode", (route) =>
+    route.fulfill({ json: { preview: true } }),
+  );
+  await page.reload();
+  await nav(page, "GitHub");
+  await expect(page.getByLabel(/Fine-grained token/)).toHaveCount(0);
+  await page.getByLabel("Owner and repository").fill("team/demo");
+  await page.getByRole("button", { name: "Connect repository" }).click();
+  await page.getByRole("combobox", { name: "Branch" }).selectOption("develop");
+  await page.getByRole("button", { name: "Browse files" }).click();
+  await page.getByLabel("What should the code do?").fill("Implement demo");
+  await page.getByRole("button", { name: "Index and preview" }).click();
+  await expect(page.getByText("Review these excerpts")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download evidence" }).click();
+  expect((await download).suggestedFilename()).toBe(
+    "evidence-cccccccccccc.json",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth),
+  ).resolves.toBe(390);
 });
 test("session bridge rejects foreign requests", async ({ request }) => {
   expect((await request.get("/api/projects")).status()).toBe(403);

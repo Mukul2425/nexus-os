@@ -41,7 +41,7 @@ import Chat from "./chat";
 import Pilot from "./pilot";
 import { ClipboardCheck } from "lucide-react";
 
-const sections = [
+const allSections = [
   { key: "overview", label: "Overview", Icon: LayoutGrid },
   { key: "chat", label: "Chat", Icon: MessagesSquare },
   { key: "documents", label: "Documents", Icon: Files },
@@ -55,10 +55,19 @@ const sections = [
 export default function Workspace({
   user,
   end,
+  preview,
 }: {
   user: User;
+  preview: boolean;
   end: () => void;
 }) {
+  const sections = preview
+    ? allSections.filter((s) =>
+        ["overview", "repository", "decisions", "pilot", "reviews"].includes(
+          s.key,
+        ),
+      )
+    : allSections;
   const projects = useData<Project[]>("projects");
   const [draft, setDraft] = useState<{ root: string; text: string }>();
   const [historyVersion, setHistoryVersion] = useState(0);
@@ -92,6 +101,10 @@ export default function Workspace({
   );
   const go = (key: string, item = "") => {
     drawer(false);
+    if (preview && key === "reviews" && item === "new") {
+      key = "repository";
+      item = "";
+    }
     location.hash = [project?.id, key, item].join("/");
   };
   const navigate = (key: string) => go(key);
@@ -119,7 +132,11 @@ export default function Workspace({
     </button>
   );
   const props: SectionProps = {
+    preview,
     draft: (item) => {
+      if (preview) {
+        show("Task draft");
+      }
       setDraft({
         root,
         text: [
@@ -131,7 +148,7 @@ export default function Workspace({
           .filter(Boolean)
           .join("\n\n"),
       });
-      go("tasks");
+      if (!preview) go("tasks");
     },
     root,
     id: /^[a-zA-Z0-9_-]+$/.test(id || "") ? id : "",
@@ -188,28 +205,32 @@ export default function Workspace({
                 </button>
               ))}
             </nav>
-            <div className="row between recentLabel">
-              <div className="eyebrow">Recent chats</div>
-              <button
-                className="icon"
-                aria-label="Start chat"
-                onClick={() => go("chat")}
-              >
-                <Plus />
-              </button>
-            </div>
-            {recent.map((t) => (
-              <button
-                className="recent"
-                key={t.id}
-                onClick={() => go("chat", t.id)}
-              >
-                <MessageSquare />
-                <span className="clip">{t.title}</span>
-              </button>
-            ))}
-            {!recent.length && (
-              <small className="inset">No conversations yet</small>
+            {!preview && (
+              <>
+                <div className="row between recentLabel">
+                  <div className="eyebrow">Recent chats</div>
+                  <button
+                    className="icon"
+                    aria-label="Start chat"
+                    onClick={() => go("chat")}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+                {recent.map((t) => (
+                  <button
+                    className="recent"
+                    key={t.id}
+                    onClick={() => go("chat", t.id)}
+                  >
+                    <MessageSquare />
+                    <span className="clip">{t.title}</span>
+                  </button>
+                ))}
+                {!recent.length && (
+                  <small className="inset">No conversations yet</small>
+                )}
+              </>
             )}
           </>
         )}
@@ -262,6 +283,11 @@ export default function Workspace({
           className={"content " + current.key}
           key={project?.id + current.key + historyVersion}
         >
+          {preview && (
+            <p className="eyebrow">
+              Private beta · Public code only · AI disabled
+            </p>
+          )}
           {screenError && (
             <div role="alert" className="error">
               {screenError}{" "}
@@ -285,8 +311,9 @@ export default function Workspace({
               </div>
               <Empty icon={<FolderClosed />} title="Create your first project">
                 <p>
-                  Keep conversations, documents and decisions together in a
-                  private workspace.
+                  {preview
+                    ? "Explore a public repository or try the sample reviews. Use a unique password and keep private data out of this beta."
+                    : "Keep conversations, documents and decisions together in a private workspace."}
                 </p>
                 <div className="row wrap">
                   <button
@@ -314,7 +341,11 @@ export default function Workspace({
           ) : current.key === "reviews" && props.id.startsWith("plan-") ? (
             <ImplementationPlan {...props} id={props.id.slice(5)} />
           ) : current.key === "reviews" ? (
-            <Reviews {...props} key={id} />
+            <Reviews
+              {...props}
+              id={preview && id === "new" ? "" : props.id}
+              key={id}
+            />
           ) : current.key === "documents" ? (
             <Library {...props} />
           ) : current.key === "memory" ? (
@@ -325,10 +356,16 @@ export default function Workspace({
             <div className="stack home">
               <div className="row between wrap">
                 <h1>{project.name}</h1>
-                <button className="primary" onClick={() => go("chat")}>
-                  <Plus />
-                  New chat
-                </button>
+                {preview ? (
+                  <button onClick={() => go("repository")}>
+                    Explore code <ArrowUpRight />
+                  </button>
+                ) : (
+                  <button className="primary" onClick={() => go("chat")}>
+                    <Plus />
+                    New chat
+                  </button>
+                )}
               </div>
               {project.demo && (
                 <div className="panel box">
@@ -351,34 +388,39 @@ export default function Workspace({
                   </button>
                 ))}
               </div>
-              <section className="panel">
-                <header className="row between">
-                  <h2>Recent conversations</h2>
-                  <button
-                    className="plain"
-                    onClick={() => go("chat", "history")}
-                  >
-                    View all <ChevronRight />
-                  </button>
-                </header>
-                {!recent.length && (
-                  <Empty icon={<MessagesSquare />} title="Start a conversation">
-                    <p>Ask a question about your project to begin.</p>
-                  </Empty>
-                )}
-                {recent.map((t) => (
-                  <button
-                    className="listRow"
-                    key={t.id}
-                    onClick={() => go("chat", t.id)}
-                  >
-                    <MessageSquare />
-                    <span className="clip">{t.title}</span>
-                    <small>{when(t.updated_at)}</small>
-                    <ChevronRight />
-                  </button>
-                ))}
-              </section>
+              {!preview && (
+                <section className="panel">
+                  <header className="row between">
+                    <h2>Recent conversations</h2>
+                    <button
+                      className="plain"
+                      onClick={() => go("chat", "history")}
+                    >
+                      View all <ChevronRight />
+                    </button>
+                  </header>
+                  {!recent.length && (
+                    <Empty
+                      icon={<MessagesSquare />}
+                      title="Start a conversation"
+                    >
+                      <p>Ask a question about your project to begin.</p>
+                    </Empty>
+                  )}
+                  {recent.map((t) => (
+                    <button
+                      className="listRow"
+                      key={t.id}
+                      onClick={() => go("chat", t.id)}
+                    >
+                      <MessageSquare />
+                      <span className="clip">{t.title}</span>
+                      <small>{when(t.updated_at)}</small>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                </section>
+              )}
             </div>
           )}
         </main>
@@ -390,7 +432,12 @@ export default function Workspace({
               {action.error}
             </p>
           )}
-          {modal === "Projects" ? (
+          {modal === "Task draft" ? (
+            <label>
+              Copy this task into your tracker
+              <textarea rows={10} readOnly value={draft?.text} />
+            </label>
+          ) : modal === "Projects" ? (
             <div className="stack">
               {projects.data?.map((p) => (
                 <button

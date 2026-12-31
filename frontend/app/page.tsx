@@ -10,10 +10,12 @@ import {
 } from "lucide-react";
 import Workspace from "./workspace";
 import Landscape from "./landscape";
-import { api, RequestError, type User } from "./api";
+import { api, useData, RequestError, type User } from "./api";
 import { Brand, Loading } from "./ui";
 
 export default function Home() {
+  const mode = useData<{ preview: boolean }>("auth/mode");
+  const preview = !!mode.data?.preview;
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,8 +67,11 @@ export default function Home() {
       setBusy(false);
     }
   }
-  if (user === undefined) return <Loading />;
-  if (user) return <Workspace user={user} end={() => setUser(null)} />;
+  if (user === undefined || (!mode.data && !mode.error)) return <Loading />;
+  if (user)
+    return (
+      <Workspace preview={preview} user={user} end={() => setUser(null)} />
+    );
   return (
     <main className="auth">
       <section className="entry">
@@ -74,11 +79,18 @@ export default function Home() {
         <form onSubmit={submit}>
           <div className="stack welcome">
             <h1>{signup ? "Create your account" : "Welcome back"}</h1>
-            <p>
-              {signup
-                ? "Set up your private Nexus workspace."
-                : "Sign in to your Nexus workspace."}
-            </p>
+            {preview ? (
+              <p>
+                Invitation-only beta · Separate account. Use sample data or
+                public code. No Gemini calls.
+              </p>
+            ) : (
+              <p>
+                {signup
+                  ? "Set up your private Nexus workspace."
+                  : "Sign in to your Nexus workspace."}
+              </p>
+            )}
           </div>
           <label>
             Username
@@ -125,10 +137,11 @@ export default function Home() {
             <>
               <small>Use 15–256 characters for your password.</small>
               <label>
-                Beta invitation (if required)
+                {preview ? "Beta invitation" : "Beta invitation (if required)"}
                 <input
                   type="password"
                   name="invite"
+                  required={preview}
                   autoComplete="off"
                   placeholder="Invitation code"
                 />

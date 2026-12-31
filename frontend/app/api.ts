@@ -98,6 +98,7 @@ export type Entry = {
   sources?: Citation[];
 };
 export type SectionProps = {
+  preview?: boolean;
   draft: (item: import("./continuity").Action) => void;
   root: string;
   id: string;

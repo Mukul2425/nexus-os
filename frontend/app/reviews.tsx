@@ -194,7 +194,10 @@ function Row({
   );
 }
 
-type ReviewProps = Pick<SectionProps, "root" | "id" | "go" | "draft"> & {
+type ReviewProps = Pick<
+  SectionProps,
+  "root" | "id" | "go" | "draft" | "preview"
+> & {
   prior?: Report["report"];
   discovery?: { files: Source[]; select: (paths: string[]) => void };
   selection?: {
@@ -209,6 +212,7 @@ export default function Reviews({
   id,
   go,
   draft,
+  preview,
   selection,
   discovery,
   prior,
@@ -335,7 +339,7 @@ export default function Reviews({
           ) : (
             <button className="primary" onClick={() => go("reviews", "new")}>
               <Plus />
-              New review
+              {preview ? "Explore code" : "New review"}
             </button>
           )}
         </header>
@@ -809,7 +813,7 @@ export default function Reviews({
               report.findings.map((f) => [f.decision, f.note]),
             )}
           />
-          <Discussion url={url + "/" + id} />
+          {!preview && <Discussion url={url + "/" + id} />}
           {report.findings.map((f) => (
             <Row
               key={f.line}
