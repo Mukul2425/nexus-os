@@ -67,3 +67,34 @@ def test_index_limits_and_failed_refresh(client, repo):
     files["broken.py"] = "bad\0content"
     assert update(["broken.py"]).status_code == 422
     assert next(iter(github._links.values())).index.snapshot.id == result["index_id"]
+
+
+def indexed(client, repo):
+    pin, files, _ = repo
+    result = client.post("repository/index", json=dict(pin, paths=list(files))).raise_for_status().json()
+    return dict(pin, index_id=result["index_id"])
+
+
+def test_search_uses_content_and_related_terms(client, repo):
+    body = indexed(client, repo)
+    with patch("app.api.repository.create_llm_provider") as provider:
+        results = client.post("repository/search", json=dict(body, query="Persist records")).json()
+        assert results["hits"][0]["path"] == "app/store.py"
+        assert results["hits"][0]["line"] == 2
+        hits = client.post("repository/search", json=dict(body, query="registration")).json()["hits"]
+        assert any(h["path"] == "app/auth.py" and h["line"] == 3 for h in hits)
+        assert not client.post("repository/search", json=dict(body, query="satellite telemetry")).json()["hits"]
+        provider.assert_not_called()
+    assert len(repo[2]) == 4
+
+
+def test_search_rejects_stale_pin_session_and_index(client, repo):
+    body = dict(indexed(client, repo), query="registration")
+    assert client.post("repository/search", json=dict(body, index_id="old")).status_code == 409
+    assert client.post("repository/search", json=dict(body, branch="other")).status_code == 409
+    repo[0]["sha"] = "3"*40
+    assert client.post("repository/search", json=body).status_code == 409
+    client.delete("repository")
+    assert client.post("repository/search", json=body).status_code == 403
+    client.put("repository", json={"repository":body["repository"]}).raise_for_status()
+    assert client.post("repository/search", json=body).status_code == 409
