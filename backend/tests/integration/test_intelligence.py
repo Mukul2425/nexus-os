@@ -110,3 +110,35 @@ def test_search_tracks_dependents_and_unresolved_imports(client, repo):
     hit = client.post("repository/search", json=request).json()["hits"][0]
     assert hit["imports"] == []
     assert hit["dependents"] == [dict(path="app/auth.py", hops=1), dict(path="tests/test_auth.py", hops=2)]
+
+
+def guide_body(client, repo, text=b"Register accounts\nBuild a telescope"):
+    doc = client.post("documents", files={"document": ("plan.md", text)}).json()
+    return dict(indexed(client, repo), roadmap_id=doc["document_id"], roadmap_version=1, lines=[1,2])
+
+
+def test_preview_keeps_unknowns_distinct_and_matches_original_lines(client, repo):
+    data = guide_body(client, repo)
+    result = client.post("repository/guide", json=data).raise_for_status().json()
+    assert result["matches"][0]["direct"] and not result["matches"][1]["paths"]
+    assert "app/store.py" in [e["path"] for e in result["excerpts"]]
+    assert "Internal planning" not in str(result)
+    for item in result["excerpts"]:
+        for row in item["lines"]:
+            assert row["text"] == repo[1][item["path"]].splitlines()[row["number"]-1]
+    assert client.post("repository/guide", json=data).json() == result
+    for change in [dict(lines=[1,1]), dict(lines=[3]), dict(roadmap_version=2)]:
+        assert client.post("repository/guide", json=dict(data, **change)).status_code in {409,422}
+
+
+def test_balanced_preview_and_budgets(client, repo):
+    _, files, _ = repo
+    files.clear()
+    goals = ["feature" + chr(97+i) for i in range(8)]
+    for goal in goals:
+        files[goal + ".py"] = "x"*1400 + "\n" + ("def " + goal + "():\n") + ("x"*900+"\n")*12
+    data = dict(guide_body(client, repo, "\n".join(goals).encode()), lines=list(range(1,9)))
+    result = client.post("repository/guide", json=data).raise_for_status().json()
+    assert len(result["excerpts"]) == 8 and all(m["direct"] for m in result["matches"])
+    assert result["skipped_lines"] == 8 and result["bytes"] <= 18000
+    assert result["line_count"] <= 180

@@ -5,7 +5,7 @@ from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
 from app.api.projects import OwnedProject
 from app.api.reviews import Result, owned_review
-from app.services import changes, code_index, code_search, planning
+from app.services import changes, code_index, code_search, planning, guidance
 from app.services import github, repository_mcp
 from app.services.llm.factory import create_llm_provider
 from app.services.submission import submit
@@ -129,3 +129,8 @@ def search_index(data: code_search.Search, identity: Identity, project: OwnedPro
         hit["imports"] = planning.trace(snap.edges, hit["path"])
         hit["dependents"] = planning.trace(snap.edges, hit["path"], reverse=True)
     return dict(hits=hits, skipped_lines=catalog.skipped)
+
+
+@router.post("/guide")
+def guide(data: guidance.Guide, db: Database, identity: Identity, project: OwnedProject):
+    return guidance.propose(db, identity, project, data)[1]
