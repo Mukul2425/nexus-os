@@ -1,5 +1,9 @@
 # Nexus OS Roadmap
 
+## Branches
+
+Use `feature/vX.Y.Z-description` for milestone work. Merge tested milestones into `develop` and promote reviewed releases to `main`.
+
 ## Product milestones
 
 - [v1.0.1 reliability](docs/V1.0.1.md) merged into develop.
@@ -10,7 +14,7 @@
 - [v1.5.0 release candidate](docs/V1.5.0.md) merged into develop.
 - [v1.6.0 private pilot](docs/V1.6.0.md) merged into develop.
 - [v1.7.0 repository planning](docs/V1.7.0.md) merged into develop.
-- [v1.8.0 continuous project intelligence](docs/V1.8.0.md) adds on-demand change checks, focused reassessments, decision warnings, project health and weekly reports.
+- [v1.8.0 continuous project intelligence](docs/V1.8.0.md) merged into develop with on-demand change checks, focused reassessments, decision warnings, project health and weekly reports.
 - Next, measure citation quality with human reviewers, decision usefulness, time saved and repeat use during a private pilot. See the [product plan](docs/PRODUCT_PLAN.md#release-decision).
 
 # Completed Milestones
