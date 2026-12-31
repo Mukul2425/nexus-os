@@ -60,6 +60,18 @@ if __name__ == "__main__":
             with TemporaryDirectory() as temp:
                 run(Path(temp), False, True)
         else:
-            run(backend / ("pilot_v180" if args.connected else "demo_v180"), args.connected, False)
+            profile = "pilot" if args.connected else "demo"
+            folder = backend / profile
+            # Preserve existing installations. Never pick a different profile by recency.
+            legacy = sorted(backend.glob(profile + "_v[0-9]*"))
+            if not folder.exists() and legacy:
+                choices = ", ".join(p.name for p in legacy)
+                raise SystemExit(f"Found previous stores ({choices}). Restore one to {folder} "
+                                 "using the paired backup guide in backend/README.md.")
+            if folder.exists():
+                for name in ("nexus.db", "chroma/chroma.sqlite3"):
+                    if not (folder / name).is_file():
+                        raise SystemExit(f"Incomplete pilot storage in {folder}. Restore both stores.")
+            run(folder, args.connected, False)
     except KeyboardInterrupt:
         pass

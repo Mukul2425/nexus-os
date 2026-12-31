@@ -13,6 +13,7 @@ if __name__ == "__main__":
         raise SystemExit("Usage: python3 scripts/demo.py [stop]")
     stop = len(sys.argv) > 1
     action = ["stop"] if stop else ["up", "--build", "--wait"]
+    # This existing Compose ID owns the demo volume. Keep it fixed across releases.
     subprocess.run(["docker", "compose", "-f", "compose.yaml", "-p", "nexus-demo-180",
                     *action], check=True,
                    cwd=Path(__file__).resolve().parents[1], env=env)

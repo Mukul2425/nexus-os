@@ -68,3 +68,6 @@ if __name__ == "__main__":
             finally:
                 db.close()
         check(stores / "restored", "verify", env)
+        # Reopen the same pair on a new API process with a fresh browser session.
+        check(stores / "restored", "verify", env)
+        print("Passed re-login after restart")

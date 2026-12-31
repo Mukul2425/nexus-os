@@ -29,6 +29,12 @@ if sys.argv[1] == "create":
     else:
         raise AssertionError("Invitation required")
     call("auth/register", dict(credentials, invite=os.environ["BETA_INVITE_CODE"]))
+try:
+    call("auth/login", dict(credentials, password="Wrong fixture password"))
+except HTTPError as exc:
+    assert exc.code == 401 and json.load(exc)["error"]["code"] == "INVALID_LOGIN"
+else:
+    raise AssertionError("Incorrect password was accepted")
 call("auth/login", credentials)
 assert call("auth/me")["username"] == credentials["username"]
 if sys.argv[1] == "create":
