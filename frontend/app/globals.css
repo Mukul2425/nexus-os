@@ -1218,3 +1218,6 @@ fieldset input {
 .discovery { background: linear-gradient(115deg, #fff 45%, #faf4e8); }
 .discovery .distribution { margin-bottom: 10px; }
 .discovery button { overflow-wrap: anywhere; }
+
+.planView { overflow-wrap: anywhere; }
+.planView progress { width: 100%; height: 12px; accent-color: #24675b; }

@@ -35,6 +35,7 @@ import Decisions from "./decisions";
 import Repository from "./repository";
 import { GitBranch, BookMarked } from "lucide-react";
 import Reviews from "./reviews";
+import ImplementationPlan from "./implementation-plan";
 import { BookOpenCheck, Workflow } from "lucide-react";
 import Chat from "./chat";
 import Pilot from "./pilot";
@@ -302,6 +303,8 @@ export default function Workspace({
             <Repository {...props} key={id} />
           ) : current.key === "pilot" ? (
             <Pilot {...props} key={id} />
+          ) : current.key === "reviews" && props.id.startsWith("plan-") ? (
+            <ImplementationPlan {...props} id={props.id.slice(5)} />
           ) : current.key === "reviews" ? (
             <Reviews {...props} key={id} />
           ) : current.key === "documents" ? (

@@ -98,7 +98,39 @@ def dependencies(findings):
     return nodes
 
 
+def coverage(roadmap, selected, files):
+    # Keep only bounded structural metadata for unselected lines.
+    skipped = []
+    ids = {key(roadmap[n]): n for n in selected if key(roadmap[n]).startswith("id:")}
+    duplicates = set()
+    for line, text in roadmap.items():
+        if line not in selected:
+            if len(skipped) < 20:
+                skipped.append(line)
+            if ids and (reference := key(text)) in ids:
+                duplicates.add(ids[reference])
+    return dict(total=len(roadmap), skipped=skipped, duplicates=sorted(duplicates),
+                imports=imports(files or {}))
+
+
 def plan(review):
     report = review.report
     nodes = dependencies(report["findings"])
-    return dict(nodes=list(nodes.values()), imports=report.get("analysis", {}).get("imports", []))
+    analysis = report.get("analysis", {})
+    gaps = []
+    for row in report["findings"]:
+        node = nodes[row["line"]]
+        if row["line"] in analysis.get("duplicates", []):
+            node["issues"].append("Duplicate milestone ID outside this review")
+        for issue in node["issues"]:
+            gaps.append(dict(line=row["line"], kind="Dependency", detail=issue))
+        if row["status"] == "unknown" or not row.get("evidence"):
+            gaps.append(dict(line=row["line"], kind="Evidence", detail="Verify with additional sources"))
+        elif row["status"] in ("missing", "partial"):
+            gaps.append(dict(line=row["line"], kind="Implementation", detail=row["reason"]))
+    return dict(id=review.id, title=review.title, sample=report.get("sample", False),
+                roadmap=report["roadmap"]["name"], version=report["roadmap"]["version"],
+                source=report["snapshot"]["name"], revision=report["snapshot"].get("sha")
+                or f"v{report['snapshot']['version']}",
+                total=analysis.get("total"), skipped=analysis.get("skipped", []), gaps=gaps,
+                nodes=list(nodes.values()), imports=analysis.get("imports", []))
