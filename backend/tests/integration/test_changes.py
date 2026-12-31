@@ -92,3 +92,43 @@ def test_commit_summary_redacts_patch_and_validates_revision(connected):
         assert connected.post("repository/commits", json=dict(data, sha=BASE)).status_code == 409
         assert connected.post("repository/commits", json=dict(data, sha="bad")).status_code == 422
         assert connected.post("repository/commits", json=dict(data, base=HEAD)).status_code == 422
+
+def test_reassessment_rechecks_pin_scope_and_replays(connected, db):
+    import json
+    from uuid import uuid4
+    from app.services.budget import usage
+    delta = connected.post("repository/changes", json={"review_id": "saved"}).json()
+    roadmap = connected.post("documents", files={"document": ("plan.md", b"One\nTwo\nThree\nFour")}).json()
+    base = db.get(Review, "saved")
+    base.report = {**base.report, "roadmap": dict(name="plan.md", id=roadmap["document_id"], version=1)}
+    db.commit()
+    selection = dict(delta["pin"], paths=["a.py", "b.py"])
+    data = dict(roadmap_id=roadmap["document_id"], roadmap_version=1, lines=[3, 4],
+                selection=selection, baseline_id="saved", request_key=str(uuid4()))
+
+    def blobs(repo, token, suffix="", **params):
+        if suffix.startswith("/git/blobs/"):
+            return dict(sha=suffix.split("/")[-1], encoding="base64", content="dGVzdA==")
+        return remote(repo, token, suffix, **params)
+
+    with patch.object(github, "read", side_effect=blobs), patch("app.api.repository.create_llm_provider") as make:
+        for bad in [dict(lines=[1]), dict(roadmap_version=2), dict(memory_ids=["foreign"]),
+                    dict(selection=dict(selection, paths=["a.py"])),
+                    dict(selection=dict(selection, sha="f"*40))]:
+            assert connected.post("repository/reassess", json={**data, **bad}).status_code == 409
+        make.assert_not_called()
+        model = make.return_value
+        model.generate.return_value = json.dumps({"findings": [dict(line=i, status="partial",
+            reason="Review", evidence=[2], next_step="Verify", acceptance="Test") for i in [3,4]]})
+        saved = connected.post("repository/reassess", json=data)
+        assert saved.status_code == 201
+        payload = json.loads(model.generate.call_args.args[0][-1].content)
+        assert payload["roadmap"] == {"3": "Three", "4": "Four"}
+        assert payload["decisions"] == [] and "engineering_decisions" not in payload
+        assert saved.json()["report"]["reassessment"]["baseline"] == "saved"
+        assert saved.json()["report"]["snapshot"]["sha"] == HEAD
+        charged = usage(db, "test-user")["used"]
+        assert connected.post("repository/reassess", json=data).json() == saved.json()
+        assert usage(db, "test-user")["used"] == charged
+        assert model.generate.call_count == 1
+        assert connected.get("reviews/saved").json()["report"]["snapshot"]["sha"] == BASE

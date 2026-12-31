@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { RefreshCw } from "lucide-react";
-import { api, useAction } from "./api";
+import { api, useAction, type SectionProps } from "./api";
 import type { Report } from "./reviews";
 
 type Delta = {
@@ -38,15 +38,27 @@ function Commits({delta, url, id}: {delta: Delta; url: string; id: string}) {
   </div>;
 }
 
-export default function Changes({root, item}: {root: string; item: Report}) {
+export default function Changes({root, item,go}: Pick<SectionProps,"root"|"go"> & {item: Report}) {
   const [delta, set] = useState<Delta>();
   const action = useAction();
   const url = root + "repository/";
+  const pending = useRef<string | null>(null);
+  async function reassess(result: Delta) {
+    pending.current ??= crypto.randomUUID();
+    const saved = await api<Report>(url+"reassess","POST",{
+      request_key: pending.current, baseline_id:item.id,
+      selection: {...result.pin,paths:result.files.map(f=>f.path)},
+      roadmap_id:item.report.roadmap.id, roadmap_version:item.report.roadmap.version,
+      lines:result.affected.map(a=>a.line),
+    });
+    go("reviews",saved.id);
+  }
   return (
     <section className="panel box stack planView">
       <div className="row between wrap">
         <h2>Since this review</h2>
         <button disabled={action.busy} onClick={() => action.run(async () => {
+          pending.current = null;
           set(undefined);
           set(await api<Delta>(url+"changes", "POST", {review_id:item.id}));
         })}><RefreshCw />{action.busy ? "Checking…" : "Check for changes"}</button>
@@ -62,6 +74,10 @@ export default function Changes({root, item}: {root: string; item: Report}) {
           {delta.affected.map(a => <p key={a.line}>L{a.line} · {a.reason} · {item.report.findings.find(f=>f.line===a.line)?.milestone}</p>)}
         </div> : <p>No direct impact found in the saved citations or dependencies.</p>}
         {delta.base !== delta.pin.sha && <Commits delta={delta} url={url} id={item.id} />}
+        {delta.fits && delta.affected.length > 0 && <div className="stack">
+          <p>Gemini will receive all {delta.files.length} previously selected files at the checked revision and the {delta.affected.length} lines above. Previous decisions and memories are excluded. This uses provider quota and saves a separate review.</p>
+          <button className="primary" disabled={action.busy} onClick={() => action.run(() => reassess(delta))}>Reassess affected lines</button>
+        </div>}
         {!delta.fits && delta.base !== delta.pin.sha && <p>Earlier files are unavailable or exceed the review limit. Use Review branch again to select a new scope.</p>}
       </>}
     </section>

@@ -38,6 +38,12 @@ def impact(report, changed):
         if not downstream:
             break
         reasons.update(dict.fromkeys(downstream, "Prerequisite affected"))
+    # Keep referenced prerequisites in the new review so the plan remains schedulable.
+    while True:
+        prerequisites = {p for n in reasons for p in nodes[n]["needs"]} - reasons.keys()
+        if not prerequisites:
+            break
+        reasons.update(dict.fromkeys(prerequisites, "Required prerequisite"))
     return [dict(line=n, reason=reasons[n]) for n in sorted(reasons)]
 
 
@@ -65,6 +71,9 @@ def inspect(review, identity, project):
         files.append(dict(path=path, status=status))
     changed = {r["path"] for r in files if r["status"] != "unchanged"}
     affected = impact(review.report, changed)
+    if changed and not affected:
+        affected = [dict(line=r["line"], reason="Changed file without a direct citation")
+                    for r in review.report["findings"]]
     size = sum(current[p]["size"] for p in source["paths"] if p in current)
     return dict(pin=pin, base=source["sha"], files=files, affected=affected,
                 fits=not unchanged and all(p in current for p in source["paths"])

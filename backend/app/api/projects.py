@@ -34,7 +34,7 @@ def require_project(request: Request, project_id: str, identity: Identity, db: D
         raise NexusException("PROJECT_NOT_FOUND", "Project not found.", 404)
     resource = request.url.path.partition(f"/projects/{project_id}/")[2]
     # Review creation charges only after checking for an already saved request.
-    if request.method != "POST" or resource not in {"reviews", "repository/reviews"}:
+    if request.method != "POST" or resource not in {"reviews", "repository/reviews", "repository/reassess"}:
         reserve(db, identity.user_id, request.method, resource)
     # FastAPI shares this request's session across dependencies and handlers.
     db.info["project_id"] = project.id

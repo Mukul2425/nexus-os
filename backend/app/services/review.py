@@ -60,7 +60,7 @@ from source code. Factor the selected decisions into next steps. Do not cite bla
 
 
 def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
-                 revision=None, files: dict[str, str] | None = None) -> Review:
+                 revision=None, files: dict[str, str] | None = None, prior: Review | None = None) -> Review:
     if (isinstance(data, ReviewRequest) and data.roadmap_id == data.snapshot_id
             or len(set(data.lines)) != len(data.lines)):
         raise NexusException("INVALID_SCOPE", "Select distinct documents and milestones.", 422)
@@ -142,6 +142,9 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
         "engineering_decisions": records,
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })
+    if prior is not None:
+        review.report["reassessment"] = dict(baseline=prior.id, sha=prior.report["snapshot"]["sha"],
+                                             previous_count=len(prior.report["findings"]))
     if data.request_key:
         review.request_key = str(data.request_key)
         review.request_hash = fingerprint(data)

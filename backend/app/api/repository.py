@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from app.api.auth import Database, Identity
+from app.core.exceptions import NexusException
 from app.api.projects import OwnedProject
 from app.api.reviews import Result, owned_review
 from app.services import changes
@@ -70,15 +71,45 @@ class RepositoryReview(RoadmapScope):
     selection: repository_mcp.Selection
 
 
+def generate_review(data, db, identity, project, prior=None):
+    selection = data.selection
+    result = repository_mcp.call(identity, project, "read_files",
+                                 selection=selection.model_dump(), include_ids=True)
+    revision = selection.model_dump(exclude={"paths"})
+    revision["blob_ids"] = result["blob_ids"]
+    if prior is not None:
+        source = prior.report["snapshot"]
+        changed = {path for path, blob in result["blob_ids"].items()
+                   if source.get("blob_ids", {}).get(path) != blob}
+        expected = changes.impact(prior.report, changed)
+        lines = [a["line"] for a in expected] or [r["line"] for r in prior.report["findings"]]
+        if not changed or data.lines != lines:
+            raise NexusException("INVALID_IMPACT", "Changes no longer match. Check the branch again.", 409)
+    return build_report(db, data, create_llm_provider(),
+                        revision=revision, files=result["sources"], prior=prior)
+
+
 @router.post("/reviews", response_model=Result, status_code=201)
 def review(data: RepositoryReview, identity: Identity, project: OwnedProject, db: Database):
+    return submit(db, identity, data, lambda: generate_review(data, db, identity, project))
+
+
+class Reassessment(RepositoryReview):
+    baseline_id: str = Field(min_length=1, max_length=36)
+
+
+@router.post("/reassess", response_model=Result, status_code=201)
+def reassess(data: Reassessment, identity: Identity, project: OwnedProject, db: Database):
     def generate():
+        previous = owned_review(db, data.baseline_id)
+        source = changes.source_for(previous, identity, project)
         selection = data.selection
-        result = repository_mcp.call(identity, project, "read_files",
-                                     selection=selection.model_dump(), include_ids=True)
-        revision = selection.model_dump(exclude={"paths"})
-        revision["blob_ids"] = result["blob_ids"]
-        return build_report(db, data, create_llm_provider(),
-                            revision=revision, files=result["sources"])
+        plan = previous.report["roadmap"]
+        if (selection.repository != source["repository"] or selection.branch != source["branch"]
+                or selection.paths != source["paths"] or selection.sha == source["sha"]
+                or data.roadmap_id != plan["id"] or data.roadmap_version != plan["version"]
+                or data.memory_ids or data.decision_ids):
+            raise NexusException("SCOPE_CHANGED", "Use the saved scope or start a new review.", 409)
+        return generate_review(data, db, identity, project, previous)
 
     return submit(db, identity, data, generate)

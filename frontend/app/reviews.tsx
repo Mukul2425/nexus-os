@@ -38,6 +38,7 @@ type Finding = {
 export type Report = Summary & {
   report: {
     sample?: boolean;
+    reassessment?: {baseline:string; sha:string; previous_count:number};
     findings: Finding[];
     roadmap: Doc;
     snapshot: {
@@ -643,7 +644,8 @@ export default function Reviews({
               <p key={i}>Memory · {m}</p>
             ))}
           </section>
-          {report.snapshot.sha && <Changes root={root} item={saved.data} />}
+          {report.reassessment && <p className="panel box">Focused reassessment · {report.findings.length} of {report.reassessment.previous_count} previous lines reviewed. Other lines were not checked. <button className="plain" onClick={()=>go("reviews",report.reassessment!.baseline)}>Open source review</button></p>}
+          {report.snapshot.sha && <Changes root={root} item={saved.data} go={go} />}
           <Comparison
             root={root}
             id={id}
