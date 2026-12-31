@@ -1,4 +1,5 @@
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 
 os.makedirs("logs", exist_ok=True)
@@ -24,9 +25,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 console = logging.StreamHandler()
 console.setFormatter(formatter)
 
-file = logging.FileHandler(
-    "logs/nexus.log"
-)
+file = RotatingFileHandler("logs/nexus.log", maxBytes=2_000_000, backupCount=3)
 file.setFormatter(formatter)
 
 logger.addHandler(console)

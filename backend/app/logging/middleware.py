@@ -40,7 +40,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             ),
             request_id,
             request.method,
-            request.url.path,
+            getattr(request.scope.get("route"), "path", "unmatched"),
             response.status_code,
             latency,
         )

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const cookie = "nexus_session";
+import { trustedRequest } from "../../origin";
+
+const external = process.env.NEXUS_PUBLIC_ORIGIN;
+const cookie = external ? "__Host-nexus_session" : "nexus_session";
 const root = process.env.NEXUS_API_URL || "http://127.0.0.1:8000";
 async function route(
   req: NextRequest,
@@ -12,10 +15,7 @@ async function route(
     req.headers.get("x-nexus-client") !== "workspace" ||
     path.some((p) => !/^[-_a-zA-Z0-9]+$/.test(p)) ||
     !["auth", "projects"].includes(path[0]) ||
-    req.headers.get("sec-fetch-site") === "cross-site" ||
-    (req.headers.has("origin") &&
-      req.headers.get("origin") !==
-        req.nextUrl.protocol + "//" + req.headers.get("host"))
+    !trustedRequest(req.headers, req.nextUrl.protocol, req.method, external)
   ) {
     return new NextResponse(null, { status: 403 });
   }
@@ -28,7 +28,7 @@ async function route(
     httpOnly: true,
     path: "/",
     sameSite: "strict" as const,
-    secure: req.nextUrl.protocol === "https:",
+    secure: !!external || req.nextUrl.protocol === "https:",
   };
   try {
     const limit = 1200000;
@@ -92,7 +92,7 @@ async function route(
       {
         error: {
           message:
-            "Nexus API unavailable. Check the local server and try again.",
+            "Nexus API unavailable. Please try again shortly.",
         },
       },
       { status: 503 },
