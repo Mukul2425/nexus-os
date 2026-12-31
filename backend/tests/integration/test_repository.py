@@ -126,6 +126,7 @@ def test_repository_review_retains_original_line_after_disconnect(client):
         assert client.post("repository/reviews", json=dict(body, request_key=str(uuid4()))).status_code == 403
         assert model.generate.call_count == 1
         saved = client.get("reviews/" + result.json()["id"]).json()["report"]
+        assert client.get("reviews/" + result.json()["id"] + "/plan").json()["nodes"][0]["line"] == 1
         assert saved["snapshot"]["blob_ids"] == {"src/demo.py": ROW["sha"]}
         assert ROW["sha"] not in str(model.generate.call_args)
         assert saved["snapshot"]["sha"] == SHA and saved["snapshot"]["branch"] == "work/one"
