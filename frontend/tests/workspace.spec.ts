@@ -372,6 +372,12 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Review branch again" }).click();
   await page.getByRole("button", { name: "Browse files" }).click();
   await expect(page.getByText("Unchanged", { exact: true })).toBeVisible();
+  await page.goto(report);
+  await page.getByText("Check for changes").click();
+  await page.getByText("Reassess affected lines").click();
+  await expect(page.getByText(/Focused reassessment/)).toBeVisible();
+  await page.getByText("Open source review").click();
+  await expect(page).toHaveURL(report);
   await nav(page, "GitHub");
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByLabel("Owner and repository")).toBeVisible();
