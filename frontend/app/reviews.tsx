@@ -1,3 +1,4 @@
+import Changes from "./changes";
 import { Suggestions } from "./suggestions";
 import type { Source } from "./discovery";
 import type { Decision } from "./decisions";
@@ -642,6 +643,7 @@ export default function Reviews({
               <p key={i}>Memory · {m}</p>
             ))}
           </section>
+          {report.snapshot.sha && <Changes root={root} item={saved.data} />}
           <Comparison
             root={root}
             id={id}
