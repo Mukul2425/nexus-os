@@ -309,7 +309,11 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
     buffer: Buffer.from("Implement demo"),
   });
   await page.getByRole("button", { name: "Upload roadmap" }).click();
+  await page.getByLabel("src/demo.py").uncheck();
   await page.getByLabel("Implement demo").check();
+  await expect(page.getByRole("button", { name: "Run review" })).toBeDisabled();
+  await page.getByRole("button", { name: "Add suggestions (1)" }).click();
+  await expect(page.getByLabel("src/demo.py")).toBeChecked();
   await page.getByRole("button", { name: "Run review" }).click();
   await expect(page.getByText(/team\/demo · develop/)).toBeVisible();
   const report = page.url();
