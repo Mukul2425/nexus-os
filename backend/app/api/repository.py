@@ -113,3 +113,8 @@ def reassess(data: Reassessment, identity: Identity, project: OwnedProject, db: 
         return generate_review(data, db, identity, project, previous)
 
     return submit(db, identity, data, generate)
+
+
+@router.post("/index")
+def index_files(data: repository_mcp.IndexSelection, identity: Identity, project: OwnedProject):
+    return repository_mcp.call(identity, project, "index_files", selection=data.model_dump())

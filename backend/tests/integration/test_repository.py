@@ -97,7 +97,7 @@ def test_mcp_read_only_and_bounded():
     async def check():
         async with create_connected_server_and_client_session(server(link)) as session:
             assert {tool.name for tool in (await session.list_tools()).tools} == {
-                "list_branches", "list_files", "read_files", "compare_history"}
+                "list_branches", "list_files", "read_files", "compare_history", "index_files"}
         data = await _call(link, "read_files", {"selection":dict(PIN, paths=["src/demo.py"])})
         assert data == {"src/demo.py":"test"}
         for paths in [[".env"], ["link.py"], ["src/demo.py"]*2]:

@@ -11,6 +11,12 @@ from pydantic import SecretStr
 from app.core.exceptions import NexusException
 
 
+@dataclass
+class WorkspaceIndex:
+    lock: Lock = field(default_factory=Lock)
+    snapshot: object | None = field(default=None, repr=False)
+
+
 @dataclass(frozen=True)
 class Connection:
     repository: str
@@ -18,6 +24,8 @@ class Connection:
     default_branch: str
     expires: float
     token: SecretStr | None = field(repr=False)
+
+    index: WorkspaceIndex = field(default_factory=WorkspaceIndex, repr=False, compare=False)
 
     def summary(self):
         return {"repository": self.repository, "default_branch": self.default_branch,
