@@ -198,8 +198,9 @@ export default function Changes({
           )}
           {!delta.fits && delta.base !== delta.pin.sha && (
             <p>
-              Earlier files are unavailable or exceed the review limit. Use
-              Review branch again to select a new scope.
+              {item.report.guidance
+                ? "Use Review branch again to preview new excerpts."
+                : "Earlier files are unavailable or exceed the review limit. Use Review branch again to select a new scope."}
             </p>
           )}
         </>

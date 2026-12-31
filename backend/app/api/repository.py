@@ -105,7 +105,7 @@ def reassess(data: Reassessment, identity: Identity, project: OwnedProject, db: 
         source = changes.source_for(previous, identity, project)
         selection = data.selection
         plan = previous.report["roadmap"]
-        if (selection.repository != source["repository"] or selection.branch != source["branch"]
+        if (source.get("ranges") or selection.repository != source["repository"] or selection.branch != source["branch"]
                 or selection.paths != source["paths"] or selection.sha == source["sha"]
                 or data.roadmap_id != plan["id"] or data.roadmap_version != plan["version"]
                 or data.memory_ids or data.decision_ids):
@@ -134,3 +134,26 @@ def search_index(data: code_search.Search, identity: Identity, project: OwnedPro
 @router.post("/guide")
 def guide(data: guidance.Guide, db: Database, identity: Identity, project: OwnedProject):
     return guidance.propose(db, identity, project, data)[1]
+
+
+class ApprovedGuide(guidance.Guide):
+    approval: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@router.post("/guided-review", response_model=Result, status_code=201)
+def guided_review(data: ApprovedGuide, db: Database, identity: Identity, project: OwnedProject):
+    def generate():
+        snap, plan = guidance.propose(db, identity, project, data)
+        if plan["approval"] != data.approval or not plan["excerpts"]:
+            raise NexusException("PREVIEW_CHANGED", "Preview the proposed evidence again.", 409)
+        files, ranges = {}, {}
+        for item in plan["excerpts"]:
+            path = item["path"]
+            # Preserve the physical line coordinates without sharing intervening source.
+            selected = {row["number"]: row["text"] for row in item["lines"]}
+            ranges[path] = list(selected)
+            files[path] = "\n".join(selected.get(n, "") for n in range(1, max(selected)+1))
+        revision = dict(**snap.pin.model_dump(), ranges=ranges,
+                        blob_ids={p:snap.blobs[p] for p in files})
+        return build_report(db, data, create_llm_provider(), revision=revision, files=files, guided=plan)
+    return submit(db, identity, data, generate)

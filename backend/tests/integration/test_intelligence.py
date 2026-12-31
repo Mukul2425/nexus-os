@@ -142,3 +142,34 @@ def test_balanced_preview_and_budgets(client, repo):
     assert len(result["excerpts"]) == 8 and all(m["direct"] for m in result["matches"])
     assert result["skipped_lines"] == 8 and result["bytes"] <= 18000
     assert result["line_count"] <= 180
+
+
+def test_guided_review_requires_exact_preview_and_preserves_citations(client, repo):
+    from uuid import uuid4
+    import json
+    repo[1]["app/auth.py"] = "\n"*20 + repo[1]["app/auth.py"] + "\n"*3 + "\npass"*12 + "\nOMITTED"
+    body = guide_body(client, repo)
+    preview = client.post("repository/guide", json=body).json()
+    request = dict(body, approval=preview["approval"], request_key=str(uuid4()))
+    with patch("app.api.repository.create_llm_provider") as make:
+        for change in [dict(approval="a"*64), dict(lines=[1]), dict(memory_ids=["any"])]:
+            assert client.post("repository/guided-review", json=dict(request, **change)).status_code == 409
+        make.assert_not_called()
+        def generate(messages, **kwargs):
+            raw = messages[-1].content
+            assert "OMITTED" not in raw and "Internal planning" not in raw
+            payload = json.loads(raw)
+            n = next(int(k) for k,v in payload["snapshot"].items() if "def register_account" in v)
+            assert payload["source_lines"][str(n)] == 23
+            return json.dumps({"findings": [dict(line=i, status="partial" if i==1 else "unknown",
+                    reason="Evidence", evidence=[n] if i==1 else [], next_step="Check", acceptance="Pass")
+                    for i in [1,2]]})
+        make.return_value.generate.side_effect = generate
+        saved = client.post("repository/guided-review", json=request).raise_for_status().json()
+        assert saved["report"]["findings"][0]["evidence"][0]["url"].endswith("/app/auth.py#L23")
+        assert "excerpts" not in saved["report"]["guidance"]
+        assert "OMITTED" not in str(saved)
+        client.delete("repository")
+        assert client.post("repository/guided-review", json=request).json() == saved
+        assert make.return_value.generate.call_count == 1
+        assert client.get("reviews/" + saved["id"] + "/plan").status_code == 200

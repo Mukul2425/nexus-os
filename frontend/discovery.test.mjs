@@ -82,3 +82,11 @@ test("singular and plural topics retain specific matches alongside related terms
     "src/templating.py",
   );
 });
+
+test("wider index candidates preserve manual picks and stay within limits",()=>{
+  const tree=files(...Array.from({length:25},(_,i)=>"auth_"+i+".py"));
+  const result=recommend(tree,["login"],["auth_0.py"],{bytes:192000,count:16});
+  assert.equal(result.length,15);
+  assert.ok(result.every(row=>row.path!=="auth_0.py"));
+  assert.equal(recommend(tree,["login"],["auth_0.py"],{bytes:230,count:16}).length,1);
+});

@@ -37,6 +37,8 @@ def summarize(db, current, delta, now=None):
         signals.append("Review is at least seven days old")
     if outside is None:
         signals.append("Original roadmap size unavailable")
+    if report.get("guidance"):
+        signals.append("Guided review · excerpts only")
     if report.get("reassessment"):
         signals.append("Focused reassessment")
     if len(regressions) or blocked or issues or decisions["conflicts"]:

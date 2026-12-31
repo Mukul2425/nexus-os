@@ -121,6 +121,6 @@ def propose(db, identity, project, data):
     goals = roadmap(db, data)
     snap = code_index.current(identity, project, data)
     plan = select(snap, goals)
-    inputs = [snap.id, data.roadmap_id, data.roadmap_version, goals, plan]
+    inputs = [snap.id, data.roadmap_id, data.roadmap_version, goals, plan, data.memory_ids, data.decision_ids]
     plan["approval"] = sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     return snap, plan
