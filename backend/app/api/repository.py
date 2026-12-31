@@ -3,6 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
+from app.core.config import settings
 from app.api.projects import OwnedProject
 from app.api.reviews import Result, owned_review
 from app.services import changes, code_index, planning, guidance
@@ -22,6 +23,8 @@ class Credentials(BaseModel):
 
 @router.put("")
 def connect(data: Credentials, identity: Identity, project: OwnedProject):
+    if settings.HOSTED_PREVIEW and data.token is not None:
+        raise NexusException("PUBLIC_ONLY", "The beta only reads public repositories without tokens.", 403)
     return github.connect(identity, project.id, data.repository, data.token)
 
 

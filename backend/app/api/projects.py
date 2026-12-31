@@ -4,13 +4,16 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from app.services.budget import reserve
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, func
+from threading import Lock
+from app.core.config import settings
 
 from app.api.auth import Database, Identity
 from app.core.exceptions import NexusException
 from app.models.workspace import ProjectDecision
 from app.models import Conversation, Document, Memory, Project, Review
 
+_creation = Lock()
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
 
@@ -46,10 +49,16 @@ OwnedProject = Annotated[Project, Depends(require_project)]
 
 @router.post("", response_model=ProjectView, status_code=201)
 def create_project(data: ProjectName, db: Database, identity: Identity):
-    project = Project(name=data.name, owner_id=identity.user_id)
-    db.add(project)
-    db.commit()
-    return project
+    with _creation:
+        if settings.HOSTED_PREVIEW:
+            count = db.scalar(select(func.count(Project.id)).where(
+                Project.owner_id == identity.user_id, Project.id != Project.demo_id(identity.user_id)))
+            if count >= 5:
+                raise NexusException("PROJECT_LIMIT", "The beta allows five projects plus the demo.", 409)
+        project = Project(name=data.name, owner_id=identity.user_id)
+        db.add(project)
+        db.commit()
+        return project
 
 
 @router.get("", response_model=list[ProjectView])

@@ -10,7 +10,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,7 @@ _dummy_hash = hasher.hash(secrets.token_urlsafe())
 SESSION_SECONDS = 12 * 60 * 60
 _attempts: dict[str, tuple[float, int]] = {}
 _lock = Lock()
+_registration = Lock()
 
 
 class Credentials(BaseModel):
@@ -90,6 +91,14 @@ def register(credentials: Registration, db: Database):
             raise NexusException("INVITE_REQUIRED", "A valid beta invitation is required.", 403)
     elif settings.ENVIRONMENT in {"production", "beta"}:
         raise NexusException("REGISTRATION_CLOSED", "Registration is closed.", 403)
+    # One API worker. Check capacity and commit under a single lock.
+    with _registration:
+        if settings.HOSTED_PREVIEW and db.scalar(select(func.count(User.id))) >= settings.BETA_ACCOUNTS:
+            raise NexusException("BETA_FULL", "This beta is at capacity. Contact the organizer.", 403)
+        return create_account(credentials, db)
+
+
+def create_account(credentials, db):
     user = User(username=credentials.username.lower(),
                 password_hash=hasher.hash(credentials.password.get_secret_value()))
     db.add(user)
@@ -118,6 +127,12 @@ def login(credentials: Credentials, db: Database, response: Response):
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return Token(access_token=token)
+
+
+@router.get("/mode")
+def mode():
+    from app.core.config import settings
+    return {"preview": settings.HOSTED_PREVIEW}
 
 
 @router.get("/me", response_model=Profile)

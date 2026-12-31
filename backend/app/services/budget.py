@@ -1,5 +1,6 @@
 """Reserve one account-wide external operation before doing work."""
 import time
+import re
 
 from sqlalchemy import case
 from sqlalchemy.dialects.sqlite import insert
@@ -9,7 +10,23 @@ from app.core.exceptions import NexusException
 from app.models.workspace import UsageWindow
 
 
+PUBLIC_READS = {
+    ("PUT", "repository"), ("GET", "repository/branches"),
+    ("POST", "repository/tree"), ("POST", "repository/index"),
+    ("POST", "repository/search"), ("POST", "repository/preview"),
+}
+
+
 def reserve(db, user_id, method, resource):
+    preview_read = settings.HOSTED_PREVIEW and (method, resource) in PUBLIC_READS
+    if settings.HOSTED_PREVIEW and not preview_read:
+        if method in {"GET", "DELETE"} or (
+            method in {"PATCH", "PUT", "POST"} and re.fullmatch(
+                r"decisions(?:/[^/]+)?|clear-reviews|reviews/[^/]+(?:/pilot)?", resource
+            )
+        ):
+            return
+        raise NexusException("PREVIEW_ONLY", "Use the connected workspace for this operation.", 403)
     uses_provider = method in {"POST", "PUT", "PATCH"} and resource.startswith(
         ("chat", "agent/", "documents", "memories", "repository")
     )
@@ -18,7 +35,7 @@ def reserve(db, user_id, method, resource):
         ("POST", "reviews"), ("GET", "repository/branches")
     }:
         return
-    if settings.DEMO_ONLY:
+    if settings.DEMO_ONLY and not preview_read:
         raise NexusException("DEMO_ONLY", "External operations are disabled in this local demo.", 403)
     hour = int(time.time()) // 3600
     window = UsageWindow
