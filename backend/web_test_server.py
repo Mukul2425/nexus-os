@@ -59,6 +59,9 @@ def main():
                 return {"id": 1, "full_name": "team/demo", "default_branch": "main"}
             if suffix == "/branches":
                 return [{"name": "develop", "commit": {"sha": head * 40}}]
+            if suffix == "/compare/" + "a"*40 + "..." + "c"*40:
+                return dict(status="ahead", ahead_by=1, behind_by=0, commits=[
+                    dict(sha="c"*40, commit=dict(message="Complete the demo"))])
             blob = ("b" if head=="a" else "d")*40
             if suffix == "/git/trees/" + head * 40:
                 return {"truncated": False, "tree": [dict(path="src/demo.py", mode="100644",

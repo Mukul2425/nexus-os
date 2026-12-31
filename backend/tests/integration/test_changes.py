@@ -72,3 +72,23 @@ def test_unchanged_skips_tree(connected, db):
     with patch.object(github, "read", side_effect=remote) as read:
         assert not connected.post("repository/changes", json={"review_id":"saved"}).json()["affected"]
         assert len(read.call_args_list) == 2
+
+def test_commit_summary_redacts_patch_and_validates_revision(connected):
+    def compare(repo, token, suffix="", **kwargs):
+        if suffix == "/compare/" + BASE + "..." + HEAD:
+            assert kwargs == {"page": 1, "per_page": 10}
+            return dict(status="diverged", ahead_by=14, behind_by=2,
+                        files=[{"patch":"Private patch"}], commits=[
+                            dict(sha=f"{i:040x}", commit=dict(message="Title\nPrivate body"))
+                            for i in range(14)])
+        return remote(repo, token, suffix, **kwargs)
+
+    data = dict(review_id="saved", sha=HEAD)
+    with patch.object(github, "read", side_effect=compare):
+        result = connected.post("repository/commits", json=data)
+        assert result.status_code == 200
+        assert len(result.json()["commits"]) == 10 and result.json()["ahead"] == 14
+        assert "Private" not in result.text
+        assert connected.post("repository/commits", json=dict(data, sha=BASE)).status_code == 409
+        assert connected.post("repository/commits", json=dict(data, sha="bad")).status_code == 422
+        assert connected.post("repository/commits", json=dict(data, base=HEAD)).status_code == 422
