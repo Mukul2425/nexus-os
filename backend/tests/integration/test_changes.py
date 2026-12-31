@@ -132,3 +132,16 @@ def test_reassessment_rechecks_pin_scope_and_replays(connected, db):
         assert usage(db, "test-user")["used"] == charged
         assert model.generate.call_count == 1
         assert connected.get("reviews/saved").json()["report"]["snapshot"]["sha"] == BASE
+
+
+def test_unlinked_change_includes_all_milestones():
+    assert [row["line"] for row in impact(report(), {"other.py"})] == [1, 2, 3, 4]
+
+
+def test_filtered_tree_keeps_eligibility_and_restricts_metadata():
+    from app.services.repository_mcp import selected_rows
+    rows = [dict(type="blob", path=path, mode="100644", size=12, sha=BASE)
+            for path in ["a.py", "b.py", "secret.py"]]
+    assert list(selected_rows(rows)) == ["a.py", "b.py"]
+    assert list(selected_rows(rows, ["b.py", "secret.py"])) == ["b.py"]
+    assert not selected_rows(rows, [])

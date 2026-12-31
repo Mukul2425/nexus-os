@@ -55,6 +55,11 @@ def main():
             scope = dict(roadmap_id=roadmap["document_id"], roadmap_version=1, lines=[1],
                          selection=dict(pin, paths=["backend/app/api/conversation.py", path]))
             result = client.post(source + "/reviews", json=scope).raise_for_status().json()
+            check = client.post(source + "/changes", json={"review_id": result["id"]})
+            delta = check.raise_for_status().json()
+            assert delta["base"] == delta["pin"]["sha"] == sha and not delta["affected"]
+            assert [row["status"] for row in delta["files"]] == ["unchanged", "unchanged"]
+            print("PASS unchanged revision check for two selected files")
             client.delete(source).raise_for_status()
             assert client.post(source + "/reviews", json=scope).status_code == 403
             saved = client.get(url + "reviews/" + result["id"]).raise_for_status().json()

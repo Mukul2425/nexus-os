@@ -44,6 +44,9 @@ def impact(report, changed):
         if not prerequisites:
             break
         reasons.update(dict.fromkeys(prerequisites, "Required prerequisite"))
+    if not reasons:
+        return [dict(line=r["line"], reason="Changed file without a direct citation")
+                for r in report["findings"]]
     return [dict(line=n, reason=reasons[n]) for n in sorted(reasons)]
 
 
@@ -55,7 +58,8 @@ def inspect(review, identity, project):
         raise NexusException("NO_BRANCH", "Branch unavailable in the first 100 results.", 409)
     pin = dict(repository=source["repository"], branch=source["branch"], sha=head)
     unchanged = head == source["sha"]
-    rows = [] if unchanged else repository_mcp.call(identity, project, "list_files", pin=pin)
+    rows = [] if unchanged else repository_mcp.call(
+        identity, project, "list_files", pin=pin, paths=source["paths"])
     current = {r["path"]: r for r in rows}
     files = []
     for path in source["paths"]:
@@ -71,9 +75,6 @@ def inspect(review, identity, project):
         files.append(dict(path=path, status=status))
     changed = {r["path"] for r in files if r["status"] != "unchanged"}
     affected = impact(review.report, changed)
-    if changed and not affected:
-        affected = [dict(line=r["line"], reason="Changed file without a direct citation")
-                    for r in review.report["findings"]]
     size = sum(current[p]["size"] for p in source["paths"] if p in current)
     return dict(pin=pin, base=source["sha"], files=files, affected=affected,
                 fits=not unchanged and all(p in current for p in source["paths"])

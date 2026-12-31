@@ -1,3 +1,11 @@
+## v1.8.0 — Continuous project intelligence
+
+- Trace selected GitHub file changes to milestones and inspect branch history on demand.
+- Reassess affected work at a verified revision and keep the previous report.
+- Surface potential decision conflicts, retired context, evidence gaps and dependency risks.
+- Download a seven-day progress and risk report from saved reviews.
+- Keep database revision 160. See the [release guide](docs/V1.8.0.md).
+
 ## v1.7.0 — Repository analysis and planning
 
 - Browse a map of eligible GitHub paths and review local filename suggestions for selected milestones.

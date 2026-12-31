@@ -45,18 +45,24 @@ def branches(link):
             if re.fullmatch(SHA, b["commit"]["sha"])]
 
 
-def tree(link, pin):
+def tree(link, pin, paths=None):
     if (pin.repository != link.repository
             or {"name": pin.branch, "sha": pin.sha} not in branches(link)):
         raise NexusException("STALE_PIN", "Repository or branch changed. Refresh the file list.", 409)
     result = github.read(link.repository, link.token, "/git/trees/" + pin.sha, recursive="1")
     if result["truncated"]:
         raise NexusException("INCOMPLETE_TREE", "GitHub returned an incomplete tree.", 413)
-    return {row["path"]: row for row in result["tree"] if eligible(row)}
+    return selected_rows(result["tree"], paths)
+
+
+def selected_rows(rows, paths=None):
+    wanted = set(paths) if paths is not None else None
+    return {row["path"]: row for row in rows
+            if (wanted is None or row["path"] in wanted) and eligible(row)}
 
 
 def files(link, selection, include_ids=False):
-    rows = tree(link, selection)
+    rows = tree(link, selection, selection.paths)
     paths = selection.paths
     if len(set(paths)) != len(paths) or any(p not in rows for p in paths):
         raise NexusException("INVALID_FILES", "Select distinct files from this revision.", 422)
@@ -121,9 +127,9 @@ def server(link):
         return execute(branches)
 
     @mcp.tool()
-    def list_files(pin: Pin):
+    def list_files(pin: Pin, paths: list[str] | None = None):
         return execute(lambda repo, ref: [
-            {"path": path, "size": row["size"], "blob_id": row["sha"]} for path, row in tree(repo, ref).items()
+            {"path": path, "size": row["size"], "blob_id": row["sha"]} for path, row in tree(repo, ref, paths).items()
         ], pin)
 
     @mcp.tool()
