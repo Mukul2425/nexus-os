@@ -1,225 +1,38 @@
-# Project Nexus: AI Engineering Roadmap
+# Nexus OS roadmap
 
-## Milestone 0 — Foundations of Modern LLMs
-**Objective:** Understand how today's language models actually work.
+Nexus helps a developer return to a repository, check commitments against source evidence and choose the next task. The engineering goal is to learn how retrieval, memory, tools and evaluation work together in a deployable system.
 
-## Milestone 1 — Build a Minimal AI Chat
-**Objective:** Create the first working version of Project Nexus.
+## Current release
 
-### Theory
-* API Communication
-* Streaming Responses
-* Chat Message Structure
-* System Prompts
-* Prompt Engineering
+[v1.8.0 · Continuous project intelligence](docs/V1.8.0.md) is a local beta. Developers can review selected files, compare revisions, check decisions and export weekly reports. The hosted service and human evaluation are still pending.
 
-### Mini Features
-* Chat interface
-* Streaming responses
-* Markdown rendering
-* Conversation history
-* Syntax highlighting
+## Proposed stages
 
-**Deliverable:** Version 1 of the AI Workspace.
+| Stage | Deliverable | How we will judge it |
+|---|---|---|
+| v1.9 · Repository intelligence | Broader source discovery and a guided end-to-end review | Compare evidence selection and status judgments against independent, labeled examples. Report missed files and incomplete coverage. |
+| v1.10 · Hosted private beta | Invite-only access, durable storage, monitoring, recovery and usage limits | Rehearse upgrades and restores on the deployed environment and verify account isolation. |
+| v2.0 · Product validation | A stable release informed by real projects | Measure factual support, planning time and return visits with developers using their own repositories. |
 
----
+See the [proposed acceptance thresholds](docs/PRODUCT_PLAN.md#release-decision). They are pilot goals. Automated test counts do not establish product usefulness.
 
-## Milestone 2 — Memory Systems
-**Objective:** Teach the AI to remember.
+## Milestone history
 
-### Theory
-* Short-Term Memory
-* Long-Term Memory
-* Semantic Memory
-* Episodic Memory
-* Context Compression
+| Release | Focus |
+|---|---|
+| [1.8.0](docs/V1.8.0.md) | Change detection, reassessment, project health and risk reports |
+| [1.7.0](docs/V1.7.0.md) | Repository discovery and dependency-aware plans |
+| [1.6.0](docs/V1.6.0.md) | Private pilot tools, evaluation and recovery |
+| [1.5.0](docs/V1.5.0.md) | Review accuracy benchmark and guided demo |
+| [1.4.0](docs/V1.4.0.md) | Decisions, review history and return visits |
+| [1.3.0](docs/V1.3.0.md) | Read-only GitHub integration and containerization |
+| [1.2.0](docs/V1.2.0.md) | Web workspace and saved reviews |
+| [1.1.0](docs/V1.1.0.md) | Private projects, identity and isolation |
+| [1.0.1](docs/V1.0.1.md) | Reliability and evaluation |
+| [0.1–1.0](docs/FOUNDATION.md) | Backend, knowledge retrieval, memory, tools and bounded agents |
 
-### Mini Features
-* Persistent chat history
-* User profiles
-* Memory retrieval
-* Conversation summarization
+The [original learning roadmap](docs/LEARNING_ROADMAP.md) includes exploratory topics beyond the product milestones.
 
-**Deliverable:** Personalized AI assistant.
+## Branches
 
----
-
-## Milestone 3 — Retrieval-Augmented Generation (RAG)
-**Objective:** Allow the AI to answer questions about external documents.
-
-### Theory
-* Embeddings
-* Vector Spaces
-* Cosine Similarity
-* ANN Search
-* Chunking Strategies
-* Hybrid Retrieval
-* Reranking
-
-### Mini Features
-* PDF upload
-* Document indexing
-* Semantic search
-* Source citations
-* Multi-document chat
-
-**Deliverable:** Knowledge-aware AI assistant.
-
----
-
-## Milestone 4 — Tool Calling
-**Objective:** Enable the AI to interact with external systems.
-
-### Theory
-* Function Calling
-* JSON Schemas
-* API Design
-* Tool Selection
-* Validation
-
-### Mini Features
-* Calculator
-* Weather
-* Web search
-* Wikipedia
-* GitHub search
-* Email draft generation
-* Calendar integration
-
-**Deliverable:** AI capable of performing actions.
-
----
-
-## Milestone 5 — Agentic AI
-**Objective:** Enable reasoning beyond a single response.
-
-### Theory
-* ReAct
-* Planning
-* Reflection
-* Self-Correction
-* Tool Loops
-
-### Mini Features
-* Task planner
-* Reflection engine
-* Multi-step reasoning
-* Automatic retries
-
-**Deliverable:** Autonomous task-solving agent.
-
----
-
-## Milestone 6 — Multi-Agent Collaboration
-**Objective:** Split work among specialized AI agents.
-
-### Theory
-* Multi-Agent Architectures
-* Communication Protocols
-* Planning Strategies
-* Agent Coordination
-
-### Mini Features
-* Planner Agent
-* Research Agent
-* Coding Agent
-* Reviewer Agent
-* Report Generator
-
-**Deliverable:** Collaborative AI system.
-
----
-
-## Milestone 7 — Model Context Protocol (MCP)
-**Objective:** Integrate external services through a standardized protocol.
-
-### Theory
-* MCP Architecture
-* Server Design
-* Tool Discovery
-* Authentication
-* Security
-
-### Mini Features
-* GitHub MCP
-* Filesystem MCP
-* Custom MCP Server
-
-**Deliverable:** Extensible AI ecosystem.
-
----
-
-## Milestone 8 — Multimodal Intelligence
-**Objective:** Expand beyond text.
-
-### Theory
-* Vision-Language Models
-* OCR
-* Speech Recognition
-* Image Generation
-
-### Mini Features
-* Image understanding
-* OCR
-* Audio transcription
-* Image generation
-
-**Deliverable:** Multimodal AI assistant.
-
----
-
-## Milestone 9 — Local AI Infrastructure
-**Objective:** Run models locally.
-
-### Theory
-* Quantization
-* GGUF
-* GPU Memory
-* Inference Optimization
-
-### Mini Features
-* Ollama integration
-* Local model switching
-* Model benchmarking
-
-**Deliverable:** Hybrid cloud/local AI platform.
-
----
-
-## Milestone 10 — Evaluation & Monitoring
-**Objective:** Measure AI quality.
-
-### Theory
-* LLM Evaluation
-* RAG Evaluation
-* Observability
-* Prompt Testing
-
-### Mini Features
-* Benchmark suite
-* Prompt testing
-* Response scoring
-* Tracing dashboard
-
-**Deliverable:** Production-ready evaluation pipeline.
-
----
-
-## Milestone 11 — Production Deployment
-**Objective:** Deploy Nexus like a real SaaS product.
-
-### Theory
-* Docker
-* Reverse Proxies
-* CI/CD
-* Monitoring
-* Scaling
-
-### Mini Features
-* Docker deployment
-* GitHub Actions
-* Logging
-* Health checks
-* Production documentation
-
-**Deliverable:** Publicly deployable AI platform
+Use `feature/vX.Y.Z-description` for milestone work. Merge tested milestones into `develop` and prepare releases on `release/vX.Y.Z`. Promote reviewed releases to `main` and synchronize `develop`.

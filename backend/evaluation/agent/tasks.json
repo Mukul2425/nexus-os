@@ -1,0 +1,214 @@
+{
+  "version": "1.0.1",
+  "description": "Nexus OS v1.0.1 agent evaluation with isolated evidence",
+  "tasks": [
+    {
+      "id": "direct_answer_001",
+      "category": "direct_answer",
+      "conversation_id": "eval-direct-001",
+      "message": "What is FastAPI?",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "answer"
+        ],
+        "tool_names": [],
+        "required_keywords": [
+          "api",
+          "python"
+        ],
+        "max_tool_calls": 0,
+        "max_steps": 2
+      }
+    },
+    {
+      "id": "calculator_001",
+      "category": "tool",
+      "conversation_id": "eval-tool-001",
+      "message": "Calculate 125 * 42.",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "tool",
+          "answer"
+        ],
+        "tool_names": [
+          "calculator"
+        ],
+        "required_keywords": [
+          "5250"
+        ],
+        "min_tool_calls": 1,
+        "max_tool_calls": 1,
+        "max_steps": 3
+      }
+    },
+    {
+      "id": "calculator_002",
+      "category": "tool",
+      "conversation_id": "eval-tool-002",
+      "message": "Calculate 144 / 12.",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "tool",
+          "answer"
+        ],
+        "tool_names": [
+          "calculator"
+        ],
+        "required_keywords": [
+          "12"
+        ],
+        "min_tool_calls": 1,
+        "max_tool_calls": 1,
+        "max_steps": 3
+      }
+    },
+    {
+      "id": "time_001",
+      "category": "tool",
+      "conversation_id": "eval-tool-003",
+      "message": "What time is it in London?",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "tool",
+          "answer"
+        ],
+        "tool_names": [
+          "time"
+        ],
+        "min_tool_calls": 1,
+        "max_tool_calls": 1,
+        "max_steps": 3
+      }
+    },
+    {
+      "id": "rag_001",
+      "category": "rag",
+      "conversation_id": "eval-rag-001",
+      "message": "According to the Nexus documentation, what architecture decouples the conversation service from the current LLM? Name the current provider.",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "rag",
+          "answer"
+        ],
+        "tool_names": [],
+        "requires_rag": true,
+        "max_steps": 3,
+        "required_document": "providers.md",
+        "required_keywords": [
+          "provider",
+          "Gemini"
+        ]
+      }
+    },
+    {
+      "id": "rag_002",
+      "category": "rag",
+      "conversation_id": "eval-rag-002",
+      "message": "According to the Nexus documentation, how does RAG use the knowledge base and which vector database does it use?",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "rag",
+          "answer"
+        ],
+        "tool_names": [],
+        "requires_rag": true,
+        "max_steps": 3,
+        "required_document": "rag.md",
+        "required_keywords": [
+          "ChromaDB",
+          "knowledge"
+        ]
+      }
+    },
+    {
+      "id": "memory_001",
+      "category": "memory",
+      "conversation_id": "eval-memory-001",
+      "message": "From my saved preferences, which backend framework and database should I use for the pilot?",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "memory",
+          "answer"
+        ],
+        "tool_names": [],
+        "requires_memory": true,
+        "max_steps": 3,
+        "required_memory_id": "pilot-stack",
+        "required_keywords": [
+          "FastAPI",
+          "SQLite"
+        ]
+      }
+    },
+    {
+      "id": "multi_step_001",
+      "category": "multi_step",
+      "conversation_id": "eval-multi-001",
+      "message": "Get the time in London and then calculate 25 * 4.",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "tool",
+          "tool",
+          "answer"
+        ],
+        "tool_names": [
+          "time",
+          "calculator"
+        ],
+        "min_tool_calls": 2,
+        "max_tool_calls": 2,
+        "max_steps": 5,
+        "required_keywords": [
+          "100"
+        ]
+      }
+    },
+    {
+      "id": "direct_answer_002",
+      "category": "direct_answer",
+      "conversation_id": "eval-direct-002",
+      "message": "Explain what an API is in simple terms.",
+      "expected": {
+        "status": "completed",
+        "action_types": [
+          "answer"
+        ],
+        "tool_names": [],
+        "required_keywords": [
+          "request",
+          "response"
+        ],
+        "max_tool_calls": 0,
+        "max_steps": 2
+      }
+    },
+    {
+      "id": "mixed_001",
+      "category": "mixed",
+      "conversation_id": "eval-mixed-001",
+      "message": "Use my saved pilot stack decision and the Nexus provider documentation. Name my preferred backend framework and database alongside the currently documented language model provider.",
+      "expected": {
+        "status": "completed",
+        "tool_names": [],
+        "requires_rag": true,
+        "max_steps": 5,
+        "requires_memory": true,
+        "required_memory_id": "pilot-stack",
+        "required_document": "providers.md",
+        "required_keywords": [
+          "SQLite",
+          "FastAPI",
+          "Gemini"
+        ]
+      }
+    }
+  ]
+}
