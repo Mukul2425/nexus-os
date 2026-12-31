@@ -348,6 +348,8 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   const report = page.url();
   await page.getByText("Check for changes").click();
   await expect(page.getByText(/L1 · Changed citation/)).toBeVisible();
+  await page.getByText("Show commit summary").click();
+  await expect(page.getByText(/Complete the demo/)).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Review branch again" }).click();
   await page.getByRole("button", { name: "Browse files" }).click();

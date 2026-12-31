@@ -11,6 +11,33 @@ type Delta = {
   fits: boolean;
 };
 
+type History = {
+  status: string; ahead: number; behind: number;
+  commits: {sha: string; title: string}[];
+};
+
+function Commits({delta, url, id}: {delta: Delta; url: string; id: string}) {
+  const [history, show] = useState<History>();
+  const action = useAction();
+  const repo = "https://github.com/" + delta.pin.repository;
+  return <div className="stack">
+    <div className="row between wrap">
+      {!history && <button disabled={action.busy} onClick={() => action.run(async () => {
+        show(await api<History>(url+"commits","POST",{review_id:id,sha:delta.pin.sha}));
+      })}>{action.busy ? "Loading commits…" : "Show commit summary"}</button>}
+      <a className="revision" target="_blank" rel="noreferrer" href={repo+"/compare/"+delta.base+"..."+delta.pin.sha}>View comparison on GitHub</a>
+    </div>
+    {action.error && <p className="error" role="alert">{action.error}</p>}
+    {history && <div>
+      <strong>Branch history · {history.status} · {history.ahead} ahead · {history.behind} behind</strong>
+      <p>First {history.commits.length} commits ahead of the reviewed revision across the whole branch.</p>
+      {history.commits.map(c => <p key={c.sha}>
+        <a className="revision" target="_blank" rel="noreferrer" href={repo+"/commit/"+c.sha}>{c.sha.slice(0,8)}</a>{" "}{c.title}
+      </p>)}
+    </div>}
+  </div>;
+}
+
 export default function Changes({root, item}: {root: string; item: Report}) {
   const [delta, set] = useState<Delta>();
   const action = useAction();
@@ -34,6 +61,7 @@ export default function Changes({root, item}: {root: string; item: Report}) {
         {delta.affected.length ? <div><h3>Potentially affected milestones</h3>
           {delta.affected.map(a => <p key={a.line}>L{a.line} · {a.reason} · {item.report.findings.find(f=>f.line===a.line)?.milestone}</p>)}
         </div> : <p>No direct impact found in the saved citations or dependencies.</p>}
+        {delta.base !== delta.pin.sha && <Commits delta={delta} url={url} id={item.id} />}
         {!delta.fits && delta.base !== delta.pin.sha && <p>Earlier files are unavailable or exceed the review limit. Use Review branch again to select a new scope.</p>}
       </>}
     </section>

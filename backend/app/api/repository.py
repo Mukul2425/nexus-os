@@ -55,6 +55,17 @@ def check_changes(data: Check, db: Database, identity: Identity, project: OwnedP
     return changes.inspect(owned_review(db, data.review_id), identity, project)
 
 
+class CheckedRevision(Check):
+    sha: str = Field(pattern=repository_mcp.SHA)
+
+
+@router.post("/commits")
+def commits(data: CheckedRevision, db: Database, identity: Identity, project: OwnedProject):
+    source = changes.source_for(owned_review(db, data.review_id), identity, project)
+    pin = dict(repository=source["repository"], branch=source["branch"], base=source["sha"], sha=data.sha)
+    return repository_mcp.call(identity, project, "compare_history", comparison=pin)
+
+
 class RepositoryReview(RoadmapScope):
     selection: repository_mcp.Selection
 

@@ -80,6 +80,29 @@ def files(link, selection, include_ids=False):
     return sources
 
 
+class Comparison(Pin):
+    base: str = Field(pattern=SHA)
+
+
+def compare_commits(link, comparison):
+    if (comparison.repository != link.repository or
+            {"name": comparison.branch, "sha": comparison.sha} not in branches(link)):
+        raise NexusException("STALE_PIN", "Branch moved. Check for changes again.", 409)
+    result = github.read(link.repository, link.token,
+                         f"/compare/{comparison.base}...{comparison.sha}", per_page=10, page=1)
+    status = result["status"]
+    if status not in ("ahead", "behind", "diverged", "identical"):
+        raise ValueError
+    commits = []
+    for item in result["commits"][:10]:
+        if not re.fullmatch(SHA, item["sha"]):
+            raise ValueError
+        title = item["commit"]["message"].partition("\n")[0]
+        commits.append(dict(sha=item["sha"], title=" ".join(title.split())[:160]))
+    return dict(status=status, ahead=int(result["ahead_by"]), behind=int(result["behind_by"]),
+                commits=commits)
+
+
 def server(link):
     mcp = FastMCP("Nexus GitHub")
 
@@ -106,6 +129,10 @@ def server(link):
     @mcp.tool()
     def read_files(selection: Selection, include_ids: bool = False):
         return execute(files, selection, include_ids)
+
+    @mcp.tool()
+    def compare_history(comparison: Comparison):
+        return execute(compare_commits, comparison)
 
     return mcp
 
