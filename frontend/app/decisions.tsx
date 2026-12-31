@@ -9,6 +9,12 @@ import {
 import { api, useAction, useData, type SectionProps } from "./api";
 import { Modal, Loading, Empty, when } from "./ui";
 
+export type Checks = {
+  conflicts: {kind: string; topic: string; ids: string[]}[];
+  active: number;
+  retired: string[];
+};
+
 export type Decision = {
   id: string;
   statement: string;
@@ -21,7 +27,8 @@ export default function Decisions({ root }: SectionProps) {
     rows = useData<Decision[]>(url),
     action = useAction();
   const [open, show] = useState(false);
-  const error = action.error || rows.error;
+  const checks = useData<Checks>(url + "/checks", JSON.stringify(rows.data));
+  const error = action.error || rows.error || checks.error;
   return (
     <div className="stack">
       <div className="row between wrap">
@@ -41,6 +48,15 @@ export default function Decisions({ root }: SectionProps) {
         Record a technical choice and why it matters. Select active decisions
         when you run a review. Saved reports keep their own copy.
       </p>
+      <small>Use a shared topic for exclusive choices, such as [storage] SQLite. Opposing instructions like “Enable sync” and “Disable sync” are also flagged.</small>
+      {!!checks.data?.conflicts.length && <section className="panel box stack">
+        <h2>Potential conflicts</h2>
+        <p>Inspect the active decisions. Archive superseded choices below to resolve a warning.</p>
+        {checks.data.conflicts.map(group => <div key={group.kind+group.topic}>
+          <strong>{group.kind === "topic" ? "Different choices" : "Opposing instructions"} · {group.topic}</strong>
+          <ul>{rows.data?.filter(r=>group.ids.includes(r.id)).map(r=><li key={r.id}>{r.statement}</li>)}</ul>
+        </div>)}
+      </section>}
       {!open && error && (
         <p role="alert" className="error">
           {error}
