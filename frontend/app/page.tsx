@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Workspace from "./workspace";
 import Landscape from "./landscape";
-import { api, type User } from "./api";
+import { api, RequestError, type User } from "./api";
 import { Brand, Loading } from "./ui";
 
 export default function Home() {
@@ -54,7 +54,13 @@ export default function Home() {
       await api("auth/login", "POST", data);
       setUser(await api<User>("auth/me"));
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      setError(
+        e instanceof RequestError && e.status === 401
+          ? message +
+              " Check that you opened the same workspace. The demo and connected app have separate accounts."
+          : message,
+      );
     } finally {
       setBusy(false);
     }

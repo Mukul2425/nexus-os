@@ -4,6 +4,7 @@
 - Reassess affected work at a verified revision and keep the previous report.
 - Surface potential decision conflicts, retired context, evidence gaps and dependency risks.
 - Download a seven-day progress and risk report from saved reviews.
+- Reopen the same workspace across releases. Use the [paired upgrade guide](backend/README.md#backup-and-upgrade) to keep earlier accounts.
 - Keep database revision 160. See the [release guide](docs/V1.8.0.md).
 
 ## v1.7.0 — Repository analysis and planning

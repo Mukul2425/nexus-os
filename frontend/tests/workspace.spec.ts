@@ -19,6 +19,22 @@ test("registration, restore, logout, login and guided demo", async ({
   await page.reload();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByPlaceholder("Your username").fill("sample");
+  // Keep this UI-only error case outside the shared 15-attempt budget.
+  // The API and pilot restore suites send real incorrect passwords.
+  await page.route(
+    "**/api/auth/login",
+    (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { message: "Invalid username or password." } },
+      }),
+    { times: 1 },
+  );
+  await page.getByPlaceholder("Your password").fill(password + "-wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "same workspace",
+  );
   await page.getByPlaceholder("Your password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();

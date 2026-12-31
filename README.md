@@ -43,6 +43,8 @@ A review covers **up to eight roadmap lines and six files totaling 36,000 bytes*
 
 ## Run v1.8.0 locally
 
+**Returning from a preview?** [Copy your existing workspace](backend/README.md#backup-and-upgrade) before first launch to keep your account and history.
+
 For live GitHub and AI reviews, follow the [connected workspace setup](backend/README.md). Use Python 3.14 and Node.js 24. The web app connects to a single local API. The Docker demo and connected app have separate accounts.
 
 To review Nexus itself, upload the [example roadmap](frontend/public/example-roadmap.md). In **GitHub**, choose **Try Mukul2425/nexus-os**, connect without a token and browse `main`. Select `backend/app/api/auth.py` and `backend/app/api/conversation.py`, then confirm the roadmap lines and run a review.
