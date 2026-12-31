@@ -149,6 +149,8 @@ def build_report(db: Session, data: RoadmapScope, provider: LLMProvider, *,
         "roadmap": roadmap, "snapshot": snapshot, "decisions": decisions, "findings": rows,
     })
     if guided:
+        from app.services.guidance import check_support
+        guided["withheld"] = check_support(rows)
         review.report["guidance"] = {k:v for k,v in guided.items() if k not in {"excerpts", "approval"}}
     if prior is not None:
         review.report["reassessment"] = dict(baseline=prior.id, sha=prior.report["snapshot"]["sha"],

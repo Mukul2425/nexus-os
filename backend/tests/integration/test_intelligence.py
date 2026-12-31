@@ -161,12 +161,14 @@ def test_guided_review_requires_exact_preview_and_preserves_citations(client, re
             payload = json.loads(raw)
             n = next(int(k) for k,v in payload["snapshot"].items() if "def register_account" in v)
             assert payload["source_lines"][str(n)] == 23
-            return json.dumps({"findings": [dict(line=i, status="partial" if i==1 else "unknown",
-                    reason="Evidence", evidence=[n] if i==1 else [], next_step="Check", acceptance="Pass")
+            return json.dumps({"findings": [dict(line=i, status="partial" if i==1 else "implemented",
+                    reason="Evidence", evidence=[n], next_step="Check", acceptance="Pass")
                     for i in [1,2]]})
         make.return_value.generate.side_effect = generate
         saved = client.post("repository/guided-review", json=request).raise_for_status().json()
         assert saved["report"]["findings"][0]["evidence"][0]["url"].endswith("/app/auth.py#L23")
+        assert saved["report"]["guidance"]["withheld"] == [2]
+        assert saved["report"]["findings"][1]["status"] == "unknown"
         assert "excerpts" not in saved["report"]["guidance"]
         assert "OMITTED" not in str(saved)
         client.delete("repository")

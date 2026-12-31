@@ -765,6 +765,12 @@ export default function Reviews({
                 eligible files. {report.guidance.unresolved} unresolved relative
                 imports. {report.guidance.skipped_lines} long lines skipped.
               </p>
+              {!!report.guidance.withheld?.length && (
+                <strong>
+                  Evidence check · marked unknown on{" "}
+                  {report.guidance.withheld.map((n) => "L" + n).join(", ")}
+                </strong>
+              )}
               {report.guidance.matches.map((m) => (
                 <small key={m.line}>
                   L{m.line} ·{" "}

@@ -427,14 +427,16 @@ test("choose a GitHub revision and disconnect", async ({ page }, info) => {
   await page.getByRole("button", { name: "Index and preview" }).click();
   await expect(page.getByText("Indexed 1 of 1 eligible files")).toBeVisible();
   await page.getByText("Search indexed code", { exact: true }).click();
-  await page.getByLabel("Search indexed code").fill("done");
+  await page.getByLabel("Search indexed code").fill("demo");
   await page.getByRole("button", { name: "Find matches" }).click();
   await expect(
     page.getByRole("link", { name: "src/demo.py · L1" }),
   ).toBeVisible();
   await page.getByText("Search indexed code", { exact: true }).click();
-  await page.getByText("src/demo.py · 1 line").click();
-  await expect(page.locator(".guided pre").last()).toContainText("done");
+  await page.getByText("src/demo.py · 4 lines").click();
+  await expect(page.locator(".guided pre").last()).toContainText(
+    "return project.save(findings)",
+  );
   await page
     .locator(".guided")
     .screenshot({ path: info.outputPath("guided.png") });

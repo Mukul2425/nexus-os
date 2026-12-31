@@ -124,3 +124,38 @@ def propose(db, identity, project, data):
     inputs = [snap.id, data.roadmap_id, data.roadmap_version, goals, plan, data.memory_ids, data.decision_ids]
     plan["approval"] = sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     return snap, plan
+
+
+def check_support(rows):
+    """Reject unsupported status labels. Token overlap is necessary, never sufficient proof."""
+    import re
+
+    withheld = []
+    for row in rows:
+        if row["status"] == "unknown":
+            row["evidence"] = []
+            continue
+        goal = set(code_search.terms(re.sub(r"\[[^\]]*\]", "", row["milestone"])))
+        supported = False
+        for evidence in row["evidence"]:
+            text = evidence["text"].strip()
+            if not goal.intersection(code_search.terms(text)):
+                continue
+            negative = re.search(
+                r"\b(?:not (?:yet )?(?:implemented|available|supported)|unimplemented|missing|deferred)\b",
+                text, re.I)
+            if row["status"] == "missing":
+                supported = bool(negative)
+            else:
+                supported = (kind(evidence["path"]) == "source" and not negative
+                             and not text.startswith(("#", "//", "/*", "*", "--", "import ", "from "))
+                             and not re.search(r"\b(?:TODO|NotImplementedError|FIXME)\b|:\s*(?:pass|\.\.\.)$", text))
+            if supported:
+                break
+        if not supported:
+            withheld.append(row["line"])
+            row.update(status="unknown", evidence=[],
+                       reason="The cited lines did not pass the guided evidence check.",
+                       next_step="Inspect the implementation and select stronger evidence.",
+                       acceptance="Confirm the behavior with relevant source and a test.")
+    return withheld

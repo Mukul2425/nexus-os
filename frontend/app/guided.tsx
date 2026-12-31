@@ -30,6 +30,7 @@ type Hit = {
   dependents: Neighbor[];
 };
 export type Coverage = {
+  withheld?: number[];
   matches: { line: number; paths: string[]; direct: boolean }[];
   indexed: number;
   eligible: number;
@@ -210,8 +211,8 @@ export function Guided({
         <h2>Evidence finder</h2>
         <p>
           Filename suggestions include any files you picked above. Adjust the
-          list before indexing. GitHub reads use your hourly allowance. Search
-          and preview stay on the local server.
+          list before indexing. Search and preview run locally. Both check
+          GitHub access and count toward your hourly allowance.
         </p>
       </div>
       <details open={!paths.length}>
